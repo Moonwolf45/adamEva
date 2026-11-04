@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Model;
 
-class Breadcrumb
+readonly class Breadcrumb
 {
     public function __construct(
-        private string $label,
+        private string  $label,
         private ?string $url = null,
         private ?string $absoluteUrl = null,
     ) {

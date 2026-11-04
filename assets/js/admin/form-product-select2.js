@@ -23,6 +23,21 @@ function initSelect2() {
                 return $wrapper;
             }
         });
+
+        $('.select2-product-categories').select2({
+            theme: "bootstrap-5",
+            placeholder: 'Выберите категории...',
+            templateResult: function (data) {
+                if (!data.element) {
+                    return data.text;
+                }
+                let $element = $(data.element);
+                let $wrapper = $('<span></span>');
+                $wrapper.html($element.text());
+
+                return $wrapper;
+            }
+        });
     });
 }
 

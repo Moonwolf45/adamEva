@@ -38,3 +38,27 @@ html[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown {
 html[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option[role=group] .select2-results__group {
     color: var(--bs-secondary-color)!important;
 }
+
+.preview_img {
+    width: 400px;
+    height: 400px;
+}
+
+.preview_img img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+}
+
+.preview_gallery {
+    width: 200px;
+    height: 200px;
+}
+
+.preview_gallery img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+}

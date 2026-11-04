@@ -157,12 +157,24 @@ class Product
 
     public function addCategory(Category $category): static
     {
-        if (!$this->categories->contains($category)) {
-            $this->categories->add($category);
-            $category->addProduct($this);
+        if ($this->hasCategoryWithId((int) $category->getId())) {
+            return $this;
         }
 
+        $this->categories->add($category);
+        $category->addProduct($this);
+
         return $this;
+    }
+
+    private function hasCategoryWithId(int $id): bool {
+        foreach ($this->categories as $category) {
+            if ((int)$category->getId() === $id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function removeCategory(Category $category): static
@@ -261,6 +273,11 @@ class Product
         $this->price = $price;
 
         return $this;
+    }
+
+    public function getPriceAsFloat(): float
+    {
+        return $this->price / 100;
     }
 
     public function isStatus(): bool

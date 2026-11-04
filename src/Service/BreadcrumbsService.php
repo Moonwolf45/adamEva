@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Model\Breadcrumb;
+use Override;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -16,11 +17,10 @@ class BreadcrumbsService implements ResetInterface
     private array $breadcrumbs = [];
 
     public function __construct(
-        private UrlGeneratorInterface $urlGenerator,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
-    // Добавление крошки по названию и роуту
     /**
      * @param array<string, mixed> $parameters
      */
@@ -33,7 +33,6 @@ class BreadcrumbsService implements ResetInterface
         return $this;
     }
 
-    // Добавление крошки с готовым URL или без ссылки (для текущей страницы)
     public function add(string $label, ?string $url = null): self
     {
         foreach ($this->breadcrumbs as $existing) {
@@ -46,7 +45,6 @@ class BreadcrumbsService implements ResetInterface
         return $this;
     }
 
-    // Возврат всех накопленных крошек
     /**
      * @return list<Breadcrumb>
      */
@@ -55,7 +53,7 @@ class BreadcrumbsService implements ResetInterface
         return $this->breadcrumbs;
     }
 
-    #[\Override]
+    #[Override]
     public function reset(): void
     {
         $this->breadcrumbs = [];

@@ -191,6 +191,8 @@
                     {{ menu.menu_item('admin_default_index', 'bi bi-speedometer', 'Главная') }}
                     {{ menu.menu_item('admin_categories_index', 'bi bi-diagram-3', 'Категории') }}
                     {{ menu.menu_item('admin_products_index', 'bi bi-box-seam', 'Товары') }}
+                    {{ menu.menu_item('admin_deliveries_index', 'bi bi-box-seam', 'Доставки') }}
+{#                    {{ menu.menu_item('admin_deliveries_index', 'bi bi-cash-coin', 'Способы оплаты') }}#}
                 </ul>
             </nav>
         </div>
@@ -210,6 +212,14 @@
         </div>
         <div class="app-content">
             <div class="container-fluid">
+                {% for flash_success in app.flashes('success') %}
+                    <div class="alert alert-success">{{ flash_success }}</div>
+                {% endfor %}
+
+                {% for flash_danger in app.flashes('danger') %}
+                    <div class="alert alert-danger">{{ flash_danger }}</div>
+                {% endfor %}
+
                 {% block body %}{% endblock %}
             </div>
         </div>
@@ -217,7 +227,7 @@
 
     <footer class="app-footer">
         <strong>
-            Copyright &copy; 2014-2026&nbsp;
+            Copyright &copy; 2026&nbsp;
             <a href="https://adminlte.io" class="text-decoration-none">AdminLTE.io</a>.
         </strong>
         All rights reserved.

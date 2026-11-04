@@ -7,14 +7,15 @@ namespace App\Form;
 use App\Entity\Category;
 use App\Entity\Product;
 use App\Validator\MaxKeywords;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use EmilePerron\TinymceBundle\Form\Type\TinymceType;
 use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\HttpFoundation\File\File;
@@ -42,17 +43,34 @@ class ProductType extends AbstractType
             $categoryLabels[$item['id']] = str_repeat('— ', $item['depth']) . $item['title'];
         }
 
+        $mainImagePath = $builder->getData() instanceof Product ? $builder->getData()->getImage() : null;
+
         $builder
             ->add('title', TextType::class, [
                 'required' => true,
                 'label' => 'Название',
                 'constraints' => new Assert\NotBlank(message: 'Название не может быть пустым'),
             ])
-            // SEO-группа: главная категория + meta-поля (compound → <fieldset> с legend).
-            ->add('seo', null, [
-                'label' => 'SEO',
-                'compound' => true,
-                'row_attr' => ['class' => 'border rounded p-3 mb-3'],
+            ->add('meta_keywords', TextType::class, [
+                'required' => false,
+                'label' => 'Meta-ключевые слова',
+                'constraints' => new MaxKeywords(max: 8),
+            ])
+            ->add('meta_description', TextType::class, [
+                'required' => false,
+                'label' => 'Meta-описание',
+                'constraints' => new Assert\Length(max: 155),
+            ])
+            ->add('main_category', ChoiceType::class, [
+                'required' => true,
+                'label' => 'Главная категория',
+                'placeholder' => '— Выберите категорию —',
+                'choices' => $categoryIds,
+                'choice_label' => static fn (int $id): string => $categoryLabels[$id] ?? (string) $id,
+                'choice_translation_domain' => false,
+                'attr' => [
+                    'class' => 'select2-product-main-category',
+                ],
             ])
             ->add('categories', ChoiceType::class, [
                 'label' => 'Категории',
@@ -85,55 +103,43 @@ class ProductType extends AbstractType
                 'required' => false,
                 'label' => 'Главная картинка',
                 'mapped' => false,
+                'preview_path' => $mainImagePath,
             ])
-            ->add('images', CollectionType::class, [
-                'entry_type' => ProductImageType::class,
-                'allow_add' => true,
-                'allow_delete' => true,
-                'prototype' => true,
-                'by_reference' => false,
-                'label' => 'Дополнительные картинки',
-            ])
-            ->add('description', TextareaType::class, [
-                'required' => true,
+            ->add('images', ProductImageCollectionType::class)
+            ->add('description', TinymceType::class, [
+                'required' => false,
                 'label' => 'Описание',
+                'attr' => [
+                    'toolbar' => 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist outdent indent | link',
+                    'plugins' => 'lists link code',
+                    'rows' => 10,
+                    'height' => 400,
+                ],
             ])
             ->add('status', SwitchType::class, [
                 'label' => 'Статус',
             ]);
 
-        // Внутренности SEO-группы.
-        $builder->get('seo')
-            ->add('meta_keywords', TextType::class, [
-                'required' => false,
-                'label' => 'Meta-ключевые слова',
-                'constraints' => new MaxKeywords(max: 8),
-            ])
-            ->add('meta_description', TextType::class, [
-                'required' => false,
-                'label' => 'Meta-описание',
-                'constraints' => new Assert\Length(max: 155),
-            ])
-            ->add('mainCategory', ChoiceType::class, [
-                'required' => true,
-                'label' => 'Главная категория',
-                'placeholder' => '— Выберите категорию —',
-                'choices' => $categoryIds,
-                'choice_label' => static fn (int $id): string => $categoryLabels[$id] ?? (string) $id,
-                'choice_translation_domain' => false,
-                'attr' => [
-                    'class' => 'select2-product-main-category',
-                ],
-            ])
-        ;
-
-        // mainCategory хранится как сущность, ChoiceType оперирует id.
-        $builder->get('seo')->get('mainCategory')->addModelTransformer(
+        // main_category хранится как сущность, ChoiceType оперирует id.
+        $builder->get('main_category')->addModelTransformer(
             new CallbackTransformer(
                 static fn (?Category $category): ?int => $category?->getId(),
-                fn (int|string|null $id): ?Category => null !== $id && '' !== $id
-                    ? $this->entityManager->find(Category::class, (int) $id)
-                    : null,
+                fn (int|string|null $id): ?Category => $this->categoryFromId($id),
+            )
+        );
+
+        $builder->get('categories')->addModelTransformer(
+            new CallbackTransformer(
+                fn (Collection $categories): array => array_values(array_map(
+                    static fn (Category $category): int => (int) $category->getId(),
+                    $categories->toArray(),
+                )),
+                fn (array $ids): array => array_map(
+                    fn(int|string $id): ?Category => $this->categoryFromId($id),
+                    $ids,
+                )
+                |> array_filter(...)
+                |> array_values(...),
             )
         );
 
@@ -149,6 +155,17 @@ class ProductType extends AbstractType
     }
 
     /**
+     * @throws ORMException
+     */
+    private function categoryFromId(int|string|null $id): ?Category {
+        if (null === $id || '' === $id) {
+            return null;
+        }
+
+        return $this->entityManager->getReference(Category::class, (int) $id);
+    }
+
+        /**
      * @param OptionsResolver $resolver
      */
     #[Override]

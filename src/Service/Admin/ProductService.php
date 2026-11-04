@@ -17,10 +17,9 @@ use App\Service\ImageProcessor;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\InvalidArgumentException;
 use Random\RandomException;
-use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 
 final class ProductService
@@ -118,6 +117,9 @@ final class ProductService
         $this->entityManager->flush();
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     private function createForm(Product $product): FormInterface
     {
         return $this->formFactory->create(ProductType::class, $product, [
@@ -126,8 +128,9 @@ final class ProductService
     }
 
     /**
-     * Загрузка главной картинки: новая заменяет старую,
-     * либо явное удаление через hidden-поле form[main_image_remove].
+     * Замена главной картинки: новый файл вытесняет старый.
+     * Удаление главной картинки не поддерживается — без нового файла
+     * текущее изображение остаётся неизменным.
      *
      * @throws RandomException
      */
@@ -137,39 +140,32 @@ final class ProductService
             return;
         }
 
-        $file = $form->get('main_image')->getData();
-        $hasNewFile = $file instanceof File
-            && '' !== $file->getPathname()
-            && (new SplFileInfo($file->getPathname()))->getSize() > 0;
+        // getNormData() —UploadedFile, как он был получен из формы.
+        // getData() отдаёт уже преобразованный трансформером путь-строку.
+        $file = $form->get('main_image')->getNormData();
 
-        // flag из hidden-поля (см. _form.html.twig)
-        $remove = null !== $form->get('main_image_remove')
-            && '1' === $form->get('main_image_remove')->getData();
-
-        if ($remove) {
-            $this->imageProcessor->delete((string) $product->getImage());
-            $product->setImage(null);
+        if (!$file instanceof UploadedFile || !$file->isValid()) {
+            return;
         }
 
-        if ($hasNewFile) {
-            $oldImage = $product->getImage();
+        $oldImage = $product->getImage();
 
-            $product->setImage($this->imageProcessor->upload(
-                $file,
-                ImageType::Product,
-                $product->getId(),
-                $product->getSlug(),
-            ));
+        $product->setImage($this->imageProcessor->upload(
+            $file,
+            ImageType::Product,
+            $product->getId(),
+            $product->getSlug(),
+        ));
 
-            if (null !== $oldImage && $oldImage !== $product->getImage()) {
-                $this->imageProcessor->delete($oldImage);
-            }
+        if (null !== $oldImage && $oldImage !== $product->getImage()) {
+            $this->imageProcessor->delete($oldImage);
         }
     }
 
     /**
      * Дополнительные картинки: новые файлы — на диск,
      * помеченные delete — файл + запись удаляются.
+     * Замена файла существующей записи вытесняет старый файл на диске.
      *
      * @throws RandomException
      */
@@ -183,10 +179,10 @@ final class ProductService
             /** @var ProductImage $image */
             $image = $entry->getData();
             $delete = (bool) $entry->get('delete')->getData();
+
+            /** @var UploadedFile|null $file */
             $file = $entry->get('image')->getData();
-            $hasFile = $file instanceof File
-                && '' !== $file->getPathname()
-                && (new \SplFileInfo($file->getPathname()))->getSize() > 0;
+            $hasFile = $file instanceof UploadedFile && $file->isValid() && $file->getSize() > 0;
 
             if ($delete) {
                 if (null !== $image->getId()) {
@@ -199,11 +195,19 @@ final class ProductService
             }
 
             if ($hasFile) {
+                $oldPath = $image->getImage();
+
                 $image->setImage(
                     $this->imageProcessor->upload($file, ImageType::Product, $product->getId()),
                 );
+
                 $product->addProductImage($image);
                 $this->entityManager->persist($image);
+
+                // Замена файла в существующей записи — старый файл с диска.
+                if (null !== $oldPath && $oldPath !== $image->getImage()) {
+                    $this->imageProcessor->delete($oldPath);
+                }
 
                 continue;
             }
@@ -218,13 +222,23 @@ final class ProductService
 
     /**
      * Главная категория всегда присутствует в ManyToMany-списке категорий.
+     * Сравнение по id: прокси и управляемая сущность одного Category —
+     * разные объекты, contains() их не опознаёт.
      */
     private function syncMainCategory(Product $product): void
     {
         $mainCategory = $product->getMainCategory();
 
-        if (null !== $mainCategory && !$product->getCategories()->contains($mainCategory)) {
-            $product->addCategory($mainCategory);
+        if (null === $mainCategory) {
+            return;
         }
+
+        foreach ($product->getCategories() as $category) {
+            if ($mainCategory->getId() === $category->getId()) {
+                return;
+            }
+        }
+
+        $product->addCategory($mainCategory);
     }
 }

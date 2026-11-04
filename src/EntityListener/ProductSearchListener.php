@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EntityListener;
 
 use App\Entity\Product;
+use App\Service\TextNormalizer;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -18,6 +19,7 @@ use Doctrine\Persistence\Event\LifecycleEventArgs;
 class ProductSearchListener
 {
     private Connection $manticoreConnection;
+    private TextNormalizer $textNormalizer;
 
     /**
      * Флаг для массовых операций (импорт): построчная индексация отключается,
@@ -27,10 +29,12 @@ class ProductSearchListener
 
     public function __construct(
         #[Target('manticoreConnection')]
-        Connection $manticoreConnection
+        Connection $manticoreConnection,
+        TextNormalizer $textNormalizer
     )
     {
         $this->manticoreConnection = $manticoreConnection;
+        $this->textNormalizer = $textNormalizer;
     }
 
     public function disable(): void
@@ -121,10 +125,10 @@ class ProductSearchListener
             [
                 $product->getId(),
                 $product->getId(),
-                (string) $product->getTitle(),
-                (string) $product->getDescription(),
-                (string) $product->getModel(),
-                (string) $product->getArticle(),
+                $this->textNormalizer->toPlainText($product->getTitle()),
+                $this->textNormalizer->toPlainText($product->getDescription()),
+                $this->textNormalizer->toPlainText($product->getModel()),
+                $this->textNormalizer->toPlainText($product->getArticle()),
                 (int) $product->isStatus(),
             ]
         );

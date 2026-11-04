@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class ProductImageType extends AbstractType
 {
-    public const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png'];
+    public const array ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png'];
 
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -42,6 +42,12 @@ class ProductImageType extends AbstractType
                 'label' => false,
                 'mapped' => false,
             ]);
+    }
+
+    #[Override]
+    public function getBlockPrefix(): string
+    {
+        return 'app_product_image';
     }
 
     #[Override]

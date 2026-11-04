@@ -1,30 +1,78 @@
 const container = document.getElementById('product-images-container');
-const prototypeTemplate = document.getElementById('image-prototype-template');
 const addImageButton = document.getElementById('js-add-image');
 
 function initGallery() {
-    if (!container || !prototypeTemplate || !addImageButton) {
+    if (!container || !addImageButton || !container.dataset.prototype) {
         return;
     }
 
-    let index = container.children.length;
+    function nextIndex() {
+        let max = -1;
 
-    function markForRemoval(item) {
-        const checkbox = item.querySelector('input[type="checkbox"]');
-        const fileInput = item.querySelector('input[type="file"]');
-        const removeButton = item.querySelector('.js-image-remove');
+        container.querySelectorAll('input[name], select[name]').forEach((element) => {
+            const match = element.name.match(/\[images]\[(\d+)]/);
+            if (match) {
+                max = Math.max(max, Number(match[1]));
+            }
+        });
+
+        return max + 1;
+    }
+
+    let index = nextIndex();
+
+    function createRow(html) {
+        const tbody = document.createElement('tbody');
+        tbody.innerHTML = html;
+
+        return tbody.querySelector('tr[data-image-item]');
+    }
+
+    function markForRemoval(row) {
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        const fileInput = row.querySelector('input[type="file"]');
+        const removeButton = row.querySelector('.js-image-remove');
 
         if (checkbox) {
             checkbox.checked = true;
         }
+
         if (fileInput) {
             fileInput.disabled = true;
         }
+
         if (removeButton) {
             removeButton.disabled = true;
             removeButton.title = 'Будет удалена после сохранения';
         }
-        item.classList.add('opacity-50');
+
+        row.classList.add('opacity-50');
+    }
+
+    function setPreview(row, url) {
+        const preview = row.querySelector('.js-image-preview');
+        const placeholder = row.querySelector('.js-image-placeholder');
+
+        if (preview) {
+            if (preview.dataset.objectUrl) {
+                URL.revokeObjectURL(preview.dataset.objectUrl);
+            }
+
+            preview.src = url;
+            preview.dataset.objectUrl = url;
+
+            return;
+        }
+
+        if (placeholder) {
+            const img = document.createElement('img');
+            img.className = 'js-image-preview rounded';
+            img.src = url;
+            img.alt = '';
+            img.dataset.objectUrl = url;
+
+            placeholder.replaceWith(img);
+        }
     }
 
     function attachPreview(fileInput) {
@@ -33,57 +81,35 @@ function initGallery() {
         }
 
         fileInput.addEventListener('change', () => {
-            const item = fileInput.closest('[data-image-item]');
+            const row = fileInput.closest('[data-image-item]');
             const file = fileInput.files && fileInput.files[0];
-            if (!item || !file) {
+
+            if (!row || !file) {
                 return;
             }
 
-            const url = URL.createObjectURL(file);
-            const preview = item.querySelector('.js-image-preview');
-            const placeholder = item.querySelector('.js-image-placeholder');
-
-            if (preview) {
-                preview.src = url;
-            } else if (placeholder) {
-                const img = document.createElement('img');
-                img.className = 'js-image-preview';
-                img.style.width = '140px';
-                img.src = url;
-                img.alt = '';
-                placeholder.replaceWith(img);
-            }
+            setPreview(row, URL.createObjectURL(file));
         });
     }
 
-    document.querySelectorAll('[data-image-item]').forEach((item) => {
-        item.querySelector('.js-image-remove')?.addEventListener('click', () => markForRemoval(item));
-        attachPreview(item.querySelector('input[type="file"]'));
-    });
+    function bindRow(row) {
+        row.querySelector('.js-image-remove')?.addEventListener('click', () => markForRemoval(row));
+        attachPreview(row.querySelector('input[type="file"]'));
+    }
+
+    container.querySelectorAll('tr[data-image-item]').forEach(bindRow);
 
     addImageButton.addEventListener('click', () => {
-        const innerHtml = prototypeTemplate.innerHTML.replaceAll('__name__', String(index));
-        const item = document.createElement('div');
-        item.className = 'col-auto';
-        item.setAttribute('data-image-item', '');
-        item.innerHTML = `
-            <div class="border rounded p-2 position-relative">
-                <div class="js-image-placeholder bg-light rounded d-flex align-items-center justify-content-center"
-                     style="width: 140px; height: 100px">
-                    <i class="bi bi-image fs-1 text-secondary"></i>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-danger position-absolute top-0 end-0 m-1 js-image-remove"
-                        title="Удалить">
-                    <i class="bi bi-trash" aria-hidden="true"></i>
-                </button>
-                ${innerHtml}
-            </div>`;
+        const row = createRow(container.dataset.prototype.replaceAll('__name__', String(index)));
 
-        container.appendChild(item);
+        if (!row) {
+            return;
+        }
+
+        container.appendChild(row);
         index += 1;
 
-        item.querySelector('.js-image-remove')?.addEventListener('click', () => markForRemoval(item));
-        attachPreview(item.querySelector('input[type="file"]'));
+        bindRow(row);
     });
 }
 

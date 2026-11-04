@@ -15,7 +15,7 @@ use Twig\TwigFunction;
 class BreadcrumbsExtension extends AbstractExtension
 {
     public function __construct(
-        private BreadcrumbsService $breadcrumbsService,
+        private readonly BreadcrumbsService $breadcrumbsService,
     ) {
     }
 

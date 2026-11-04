@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\Product;
+use App\Service\TextNormalizer;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Logging\Middleware;
@@ -23,17 +24,20 @@ class ManticoreReindexCommand extends Command
 {
     private EntityManagerInterface $entityManager;
     private Connection $manticoreConnection;
+    private TextNormalizer $textNormalizer;
 
     public function __construct(
         EntityManagerInterface $entityManager,
         #[Target('manticoreConnection')]
-        Connection $manticoreConnection
+        Connection $manticoreConnection,
+        TextNormalizer $textNormalizer
     )
     {
         parent::__construct();
 
         $this->entityManager = $entityManager;
         $this->manticoreConnection = $manticoreConnection;
+        $this->textNormalizer = $textNormalizer;
     }
 
     /**
@@ -52,7 +56,7 @@ class ManticoreReindexCommand extends Command
         // 2. Считаем общее количество записей для ProgressBar (быстрый COUNT без гидратации объектов)
         $io->text('Подсчет общего количества товаров...');
         $totalCount = (int) $this->entityManager
-            ->createQuery('SELECT COUNT(p.id) FROM App\Entity\Product p WHERE p.status = true')
+            ->createQuery('SELECT COUNT(p.id) FROM App\Entity\Product p WHERE p.status = true AND p.deleted_at IS NULL')
             ->getSingleScalarResult();
 
         if ($totalCount === 0) {
@@ -61,8 +65,11 @@ class ManticoreReindexCommand extends Command
             return Command::SUCCESS;
         }
 
+        // 3. Очищаем индекс Manticore перед заливкой
+        $io->text('Очистка таблицы Manticore products...');
+        $this->manticoreConnection->executeStatement('DROP TABLE IF EXISTS products');
         $this->manticoreConnection->executeStatement("
-            CREATE TABLE IF NOT EXISTS products (
+            CREATE TABLE products (
                 external_id bigint,
                 title text,
                 description text,
@@ -72,21 +79,18 @@ class ManticoreReindexCommand extends Command
             ) morphology='stem_enru' html_strip='1' min_word_len='3' index_exact_words='1'
         ");
 
-        // 3. Очищаем индекс Manticore перед заливкой
-        $io->text('Очистка таблицы Manticore products...');
-        $this->manticoreConnection->executeStatement('TRUNCATE TABLE products');
-
         // 4. Инициализация ProgressBar
         $progressBar = new ProgressBar($output, $totalCount);
         $progressBar->setFormat(' %current%/%max% [%bar%] %percent%% -- Оставшееся время: %remaining% (Скорость: %estimated%)');
         $progressBar->start();
 
         // 5. Потоковое чтение через курсор
-        $query = $this->entityManager->createQuery('SELECT p FROM App\Entity\Product p WHERE p.status = true');
+        $query = $this->entityManager->createQuery('SELECT p FROM App\Entity\Product p WHERE p.status = true AND p.deleted_at IS NULL');
         $iterableResult = $query->toIterable();
 
-        $batchSize = 1000;
+        $batchSize = 100;
         $batchData = [];
+        $indexedCount = 0;
 
         foreach ($iterableResult as $product) {
             /** @var Product $product */
@@ -94,15 +98,15 @@ class ManticoreReindexCommand extends Command
             $batchData[] = [
                 $product->getId(),
                 $product->getId(), // external_id
-                (string) $product->getTitle(),
-                (string) $product->getDescription(),
-                (string) $product->getModel(),
-                (string) $product->getArticle(),
+                $this->textNormalizer->toPlainText($product->getTitle()),
+                $this->textNormalizer->toPlainText($product->getDescription()),
+                $this->textNormalizer->toPlainText($product->getModel()),
+                $this->textNormalizer->toPlainText($product->getArticle()),
                 (int) $product->isStatus(),
             ];
 
             if (count($batchData) >= $batchSize) {
-                $this->insertBatch($batchData);
+                $indexedCount += $this->insertBatch($batchData, count($batchData), $io);
 
                 // Двигаем прогресс-бар на размер пачки
                 $progressBar->advance(count($batchData));
@@ -115,25 +119,45 @@ class ManticoreReindexCommand extends Command
 
         // Записываем оставшиеся строки
         if (count($batchData) > 0) {
-            $this->insertBatch($batchData);
+            $indexedCount += $this->insertBatch($batchData, count($batchData), $io);
             $progressBar->advance(count($batchData));
             $this->entityManager->clear();
         }
 
         $progressBar->finish();
         $io->newLine(2);
-        $io->success(sprintf('Успешно проиндексировано товаров: %d', $totalCount));
+
+        // Проверка фактического содержимого индекса
+        $actualInManticore = (int) $this->manticoreConnection->fetchOne('SELECT COUNT(*) FROM products');
+
+        if ($indexedCount !== $totalCount) {
+            $io->error(sprintf(
+                'Отправлено в индекс: %d, ожидалось: %d. Проверьте лимиты Manticore (max_insert) и поля таблицы.',
+                $indexedCount,
+                $totalCount
+            ));
+        }
+
+        if ($actualInManticore !== $totalCount) {
+            $io->error(sprintf('В Manticore фактически %d записей вместо %d.', $actualInManticore, $totalCount));
+
+            return Command::FAILURE;
+        }
+
+        $io->success(sprintf('Успешно проиндексировано товаров: %d', $actualInManticore));
 
         return Command::SUCCESS;
     }
 
     /**
      * Сборка пакетного запроса REPLACE INTO со строгими типами
+     *
+     * @throws Exception
      */
-    private function insertBatch(array $batch): void
+    private function insertBatch(array $batch, int $expectedRows, SymfonyStyle $io): int
     {
         if (empty($batch)) {
-            return;
+            return 0;
         }
 
         // Количество полей в одной строке (id, external_id, title, description, model, article, status)
@@ -153,6 +177,12 @@ class ManticoreReindexCommand extends Command
             }
         }
 
-        $this->manticoreConnection->executeStatement($sql, $flattenedParams);
+        $affected = $this->manticoreConnection->executeStatement($sql, $flattenedParams);
+
+        if ($affected !== $expectedRows) {
+            $io->warning(sprintf('Пачка: ожидалось %d строк, Manticore принял %d.', $expectedRows, $affected));
+        }
+
+        return (int) $affected;
     }
 }
