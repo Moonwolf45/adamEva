@@ -72,7 +72,11 @@ class Product
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => true])]
     private bool $status = true;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    /**
+     * Дата создания товара. Карточка дашборда (ProductRepository::recentForDashboard)
+     * сортирует активные товары по created_at DESC, поэтому колонка проиндексирована.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, index: true)]
     #[Gedmo\Timestampable(on: 'create')]
     private ?\DateTimeImmutable $created_at = null;
 

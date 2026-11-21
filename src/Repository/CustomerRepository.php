@@ -35,28 +35,95 @@ class CustomerRepository extends ServiceEntityRepository implements PasswordUpgr
         $this->getEntityManager()->flush();
     }
 
-    //    /**
-    //     * @return User[] Returns an array of User objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('u.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /**
+     * Количество всех регистраций за всё время.
+     */
+    public function countAll(): int
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 
-    //    public function findOneBySomeField($value): ?User
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    /**
+     * Количество регистраций начиная с указанной даты.
+     */
+    public function countSince(\DateTimeImmutable $from): int
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->andWhere('c.created_at >= :from')
+            ->setParameter('from', $from)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Регистрации по дням периода «from..to»: «2025-03-01» => количество регистраций.
+     * DQL не имеет функции DATE(), группировка по дню выполняется в PHP над выборкой created_at;
+     * объём выборки ограничен одним календарным месяцем (дат registrations дашборда).
+     * Покупатели с created_at = NULL (созданные до добавления колонки) не попадают ни в один день.
+     *
+     * @return array<string, int>
+     */
+    public function countRegistrationsByDay(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $rows = $this->createQueryBuilder('c')
+            ->select('c.created_at')
+            ->andWhere('c.created_at >= :from')
+            ->andWhere('c.created_at < :to')
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->getQuery()
+            ->getScalarResult();
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            // PDO возвращает строку, PostgreSQL — DateTimeInterface; нормализуем к ключу дня.
+            $value = $row['created_at'];
+            $day = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (new \DateTimeImmutable((string) $value))->format('Y-m-d');
+
+            $result[$day] = ($result[$day] ?? 0) + 1;
+        }
+
+        ksort($result);
+
+        return $result;
+    }
+
+    /**
+     * Список покупателей для select2-выбора в админских формах.
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    public function findChoicesForFilter(): array
+    {
+        $rows = $this->createQueryBuilder('c')
+            ->select(
+                'c.id',
+                'c.last_name',
+                'c.first_name',
+                'c.second_name',
+                'c.email'
+            )
+            ->orderBy('c.last_name', 'ASC')
+            ->orderBy('c.first_name', 'ASC')
+            ->orderBy('c.id', 'ASC') 
+            ->getQuery() 
+            ->getScalarResult();
+
+        $choices = [];
+        foreach ($rows as $row) {
+            $fullName = trim($row['last_name'] . ' ' . $row['first_name'] . ' ' . $row['second_name']);
+
+            $choices[] = [
+                'id' => (int) $row['id'],
+                'label' => ($fullName !== '' ? $fullName : 'Без имени') . ' <' . $row['email'] . '>',
+            ];
+        }
+
+        return $choices;
+    }
 }

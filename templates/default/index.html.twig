@@ -9,6 +9,9 @@
 </style>
 
 <div class="example-wrapper">
+    {# Активные баннеры главной страницы. #}
+    {{ include('banners/_carousel.html.twig', {banners: banners, id: 'home'}) }}
+
     <h1>Hello {{ controller_name }}! ✅</h1>
 
     This friendly message is coming from:

@@ -554,10 +554,25 @@ final class ProductServiceTest extends TestCase
         $form->method('isSubmitted')->willReturn($submitted);
         $form->method('isValid')->willReturn($valid);
         $form->method('get')->willReturnCallback(
-            static fn(string $name): FormInterface => $children[$name]
+            function (string $name) use ($children): FormInterface {
+                return $children[$name] ?? $this->emptyForm();
+            }
         );
 
         return $form;
+    }
+
+    /**
+     * Заглушка для запрошенного, но не заданного дочернего элемента формы.
+     * Возвращает нейтральные значения, не провоцируя PHP-предупреждений.
+     */
+    private function emptyForm(): FormInterface
+    {
+        $child = $this->createMock(FormInterface::class);
+        $child->method('getNormData')->willReturn(null);
+        $child->method('getIterator')->willReturn(new ArrayIterator([]));
+
+        return $child;
     }
 
     private function mockNormForm(mixed $normData): FormInterface
@@ -602,15 +617,6 @@ final class ProductServiceTest extends TestCase
         self::setProperty($product, 'id', $id);
 
         return $product;
-    }
-
-    private function existingImage(int $id, string $path): ProductImage
-    {
-        $image = new ProductImage();
-        self::setProperty($image, 'id', $id);
-        $image->setImage($path);
-
-        return $image;
     }
 
     private static function setProperty(object $object, string $property, mixed $value): void

@@ -7,9 +7,13 @@ namespace App\Entity;
 use App\Repository\CustomerRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Mapping\Annotation as Gedmo;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+/**
+ * @extends ServiceEntityRepository<Customer>
+ */
 #[ORM\Entity(repositoryClass: CustomerRepository::class)]
 #[ORM\Table(name: 'customers')]
 class Customer implements UserInterface, PasswordAuthenticatedUserInterface
@@ -42,6 +46,14 @@ class Customer implements UserInterface, PasswordAuthenticatedUserInterface
      */
     #[ORM\Column]
     private ?string $password = null;
+
+    /**
+     * Дата регистрации. Поле обязательо для счётчиков дашборда (CustomerRepository::countSince()).
+     * Nullable — существующие строки, созданные до добавления колонки, остаются без даты.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true, index: true, options: ['default' => null])]
+    #[Gedmo\Timestampable(on: 'create')]
+    private ?\DateTimeImmutable $created_at = null;
 
     public function getId(): ?int
     {
@@ -138,6 +150,19 @@ class Customer implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
+
+        return $this;
+    }
+
+    /** Дата регистрации покупателя; null для записей, созданных до появления колонки. */
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->created_at;
+    }
+
+    public function setCreatedAt(?\DateTimeImmutable $created_at): static
+    {
+        $this->created_at = $created_at;
 
         return $this;
     }

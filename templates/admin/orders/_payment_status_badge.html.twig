@@ -1,0 +1,11 @@
+{% set map = {
+    'pending': { label: 'Ожидание оплаты', class: 'text-bg-secondary' },
+    'processing': { label: 'Оплата в процессе', class: 'text-bg-info' },
+    'paid': { label: 'Оплачено', class: 'text-bg-success' },
+    'failed': { label: 'Оплата не удалась', class: 'text-bg-danger' },
+    'refunded': { label: 'Возврат средств', class: 'text-bg-warning' },
+} %}
+
+{% set item = map[status] is defined ? map[status] : { label: status|default('—'), class: 'text-bg-secondary' } %}
+
+<span class="badge {{ item.class }}">{{ item.label }}</span>

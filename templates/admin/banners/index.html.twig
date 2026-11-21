@@ -1,0 +1,232 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Баннеры
+{% endblock %}
+
+{% block stylesheets %}
+    {{ include('admin/_parts/select2_styles.html.twig') }}
+{% endblock %}
+
+{% block body %}
+    {% set placement_labels = constant('App\\Entity\\Banner::PLACEMENT_LABELS') %}
+
+    {% set filter_params = {
+        id: filter.id,
+        title: filter.title,
+        placement: filter.placement,
+        category: filter.category,
+        status: filter.status,
+        sort: filter.sortBy,
+        dir: filter.sortDir,
+    } %}
+
+    {% set filter_only_params = {
+        id: filter.id,
+        title: filter.title,
+        placement: filter.placement,
+        category: filter.category,
+        status: filter.status,
+    } %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Фильтр</h3>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_banners_index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="sort" value="{{ filter.sortBy }}">
+                <input type="hidden" name="dir" value="{{ filter.sortDir }}">
+
+                <div class="col-auto">
+                    <label for="filter-id" class="form-label">ID</label>
+                    <input type="number" class="form-control" id="filter-id" name="id" min="1" value="{{ filter.id }}">
+                </div>
+
+                <div class="col">
+                    <label for="filter-title" class="form-label">Название</label>
+                    <input type="text" class="form-control" id="filter-title" name="title"
+                           value="{{ filter.title }}" placeholder="Поиск по названию">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-placement" class="form-label">Размещение</label>
+                    <select class="form-select select2-banner-placement-filter" id="filter-placement" name="placement"
+                            data-placeholder="Выберите размещение...">
+                        <option value="">Все</option>
+                        {% for placement, label in placement_labels %}
+                            <option value="{{ placement }}"{{ filter.placement == placement ? ' selected' }}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col">
+                    <label for="filter-category" class="form-label">Категория</label>
+                    <select class="form-select select2-banner-category-filter" id="filter-category" name="category"
+                            data-placeholder="Выберите категорию...">
+                        <option value="">Все</option>
+                        {% for category in categoryChoices %}
+                            <option value="{{ category.id }}" {{ filter.category == category.id ? ' selected' }}>
+                                {% if category.depth > 0 %}
+                                    {% for i in 1..category.depth %}&nbsp;-&nbsp;{% endfor %}
+                                {% endif %}
+                                {{ category.title }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-status" class="form-label">Статус</label>
+                    <select class="form-select select2-banner-status-filter" id="filter-status" name="status"
+                            data-placeholder="Выберите статус...">
+                        <option value="">Все</option>
+                        <option value="1"{{ filter.status == '1' ? ' selected' }}>Активен</option>
+                        <option value="0"{{ filter.status == '0' ? ' selected' }}>Отключен</option>
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+                    <a href="{{ path('admin_banners_index') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Баннеры (найдено: {{ total|default(banners|length) }})</h3>
+            <div class="card-tools">
+                <a class="btn btn-primary" href="{{ path('admin_banners_new') }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить баннер
+                </a>
+            </div>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 10px" scope="col">#</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'ID',
+                            field: 'id',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Название',
+                            field: 'title',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Размещение',
+                            field: 'placement',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Категория',
+                            field: 'category',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Статус',
+                            field: 'status',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Дата создания',
+                            field: 'created_at',
+                            route: 'admin_banners_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in banners %}
+                    <tr class="align-middle">
+                        <td>{{ loop.index + (currentPage - 1) * perPage }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>
+                            <a href="{{ path('admin_banners_show', {'id': row.id}) }}">{{ row.title }}</a>
+                        </td>
+                        <td>{{ placement_labels[row.placement]|default('Unknown') }}</td>
+                        <td>
+                            {% if row.category_id %}
+                                {{ row.category_title }}
+                            {% else %}
+                                <span class="text-secondary">— Без категории —</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.status %}
+                                <span class="badge text-bg-success">Активен</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Отключен</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.created_at|date('d.m.Y H:i') }}</td>
+                        <td>
+                            {% include 'admin/banners/_table_actions.html.twig' with {row: row} only %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-secondary py-4">
+                            Баннеры не найдены
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if maxPages > 1 %}
+            <div class="card-footer d-flex justify-content-center">
+                {% include 'admin/_parts/pagination.html.twig' with {
+                    current_page: currentPage,
+                    max_pages: maxPages,
+                    route: 'admin_banners_index',
+                    route_paginated: 'admin_banners_paginated_index',
+                    params: filter_params,
+                } only %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block javascript %}
+<script type="module">
+    import 'banner-filter-select2';
+</script>
+{% endblock %}

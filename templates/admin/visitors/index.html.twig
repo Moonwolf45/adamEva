@@ -1,0 +1,181 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Визиты
+{% endblock %}
+
+{% block body %}
+    {# Граница dateTo в репозитории эксклюзивна (начало следующих суток), форма показывает включительный день. #}
+    {% set date_from_day = filter.dateFrom ? filter.dateFrom|date('Y-m-d') : null %}
+    {% set date_to_day = filter.dateTo ? filter.dateTo.modify('-1 day')|date('Y-m-d') : null %}
+
+    {% set filter_params = {
+        id: filter.id,
+        ip: filter.ip,
+        country: filter.country,
+        city: filter.city,
+        date_from: date_from_day,
+        date_to: date_to_day,
+        sort: filter.sortBy,
+        dir: filter.sortDir,
+    } %}
+
+    {% set filter_only_params = {
+        id: filter.id,
+        ip: filter.ip,
+        country: filter.country,
+        city: filter.city,
+        date_from: date_from_day,
+        date_to: date_to_day,
+    } %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Фильтр</h3>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_visitors_index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="sort" value="{{ filter.sortBy }}">
+                <input type="hidden" name="dir" value="{{ filter.sortDir }}">
+
+                <div class="col-auto">
+                    <label for="filter-id" class="form-label">ID</label>
+                    <input type="number" class="form-control" id="filter-id" name="id" min="1" value="{{ filter.id }}">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-ip" class="form-label">IP</label>
+                    <input type="text" class="form-control" id="filter-ip" name="ip"
+                           value="{{ filter.ip }}" placeholder="Точный IP визита">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-country" class="form-label">Страна</label>
+                    <input type="text" class="form-control" id="filter-country" name="country"
+                           value="{{ filter.country }}" placeholder="Поиск по стране">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-city" class="form-label">Город</label>
+                    <input type="text" class="form-control" id="filter-city" name="city"
+                           value="{{ filter.city }}" placeholder="Поиск по городу">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-date-from" class="form-label">Визиты с даты</label>
+                    <input type="date" class="form-control" id="filter-date-from" name="date_from"
+                           value="{{ date_from_day }}">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-date-to" class="form-label">Визиты по дату</label>
+                    <input type="date" class="form-control" id="filter-date-to" name="date_to"
+                           value="{{ date_to_day }}">
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+                    <a href="{{ path('admin_visitors_index') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Визиты (найдено: {{ total|default(visitors|length) }})</h3>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 10px" scope="col">#</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'ID',
+                            field: 'id',
+                            route: 'admin_visitors_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'IP',
+                            field: 'ip',
+                            route: 'admin_visitors_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Страна',
+                            field: 'country',
+                            route: 'admin_visitors_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Город',
+                            field: 'city',
+                            route: 'admin_visitors_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">Широта</th>
+                    <th scope="col">Долгота</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Дата визита',
+                            field: 'created_at',
+                            route: 'admin_visitors_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in visitors %}
+                    <tr class="align-middle">
+                        <td>{{ loop.index + (currentPage - 1) * perPage }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.ip }}</td>
+                        <td>{{ row.country|default('— Не определена —') }}</td>
+                        <td>{{ row.city|default('— Не определён —') }}</td>
+                        <td>{{ row.latitude is not null ? row.latitude : '—' }}</td>
+                        <td>{{ row.longitude is not null ? row.longitude : '—' }}</td>
+                        <td>{{ row.created_at|date('d.m.Y H:i') }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-secondary py-4">
+                            Визиты не найдены
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if maxPages > 1 %}
+            <div class="card-footer d-flex justify-content-center">
+                {% include 'admin/_parts/pagination.html.twig' with {
+                    current_page: currentPage,
+                    max_pages: maxPages,
+                    route: 'admin_visitors_index',
+                    route_paginated: 'admin_visitors_paginated_index',
+                    params: filter_params,
+                } only %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

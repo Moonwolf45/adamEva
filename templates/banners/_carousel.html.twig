@@ -1,0 +1,95 @@
+{#
+Карусель баннеров витрины.
+
+Переменные:
+    - banners: list из снимка BannerRepository::activeSnapshot()
+      ['id', 'title', 'images' => [['image', 'description', 'link']]]
+    - id: суффикс id карусели (уникален, если на странице несколько каруселей)
+
+Пустая ссылка = картинка без <a href>. Внешняя ссылка = target="_blank" + rel="noopener nofollow".
+#}
+
+{% set items = [] %}
+{% for banner in banners %}
+    {% for image in banner.images %}
+        {% set items = items|merge([banner|merge({image: image})]) %}
+    {% endfor %}
+{% endfor %}
+
+{% if items is not empty %}
+    <style>
+        .banner-carousel { background: var(--bs-light, #f8f9fa); }
+        .banner-carousel .carousel-item img {
+            width: 100%;
+            height: auto;
+            max-height: 520px;
+            object-fit: cover;
+        }
+        .banner-carousel .carousel-caption {
+            right: 8%;
+            left: 8%;
+            bottom: 1.25rem;
+            background: rgba(0, 0, 0, .45);
+            border-radius: .5rem;
+            padding: .5rem .75rem;
+        }
+        .banner-carousel .carousel-caption p:last-child { margin-bottom: 0; }
+    </style>
+
+    {% set carousel_id = 'banner-carousel-' ~ id|default('main') %}
+
+    <div id="{{ carousel_id }}" class="carousel slide banner-carousel mb-4" data-bs-ride="carousel">
+        {% if items|length > 1 %}
+            <div class="carousel-indicators">
+                {% for index in 0..items|length - 1 %}
+                    <button type="button"
+                            class="{{ index == 0 ? 'active' }}"
+                            data-bs-target="#{{ carousel_id }}"
+                            data-bs-slide-to="{{ index }}"
+                            aria-label="Слайд {{ index + 1 }}">
+                        <span class="visually-hidden">Слайд {{ index + 1 }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="carousel-inner">
+            {% for item in items %}
+                {% set link = item.image.link|default('') %}
+
+                <div class="carousel-item{{ loop.first ? ' active' }}">
+                    {% if link is not empty %}
+                        <a href="{{ link }}"{% if link starts with 'http://' or link starts with 'https://' %} target="_blank" rel="noopener nofollow"{% endif %}>
+                            <img src="{{ asset(item.image.image) }}" alt="{{ item.title }}" loading="lazy">
+                        </a>
+                    {% else %}
+                        <img src="{{ asset(item.image.image) }}" alt="{{ item.title }}" loading="lazy">
+                    {% endif %}
+
+                    {% if item.title is not empty or item.image.description is not empty %}
+                        <div class="carousel-caption d-none d-md-block">
+                            {% if item.title is not empty %}
+                                <h5>{{ item.title }}</h5>
+                            {% endif %}
+                            {% if item.image.description is not empty %}
+                                <p>{{ item.image.description }}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if items|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#{{ carousel_id }}" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Предыдущий</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#{{ carousel_id }}" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Следующий</span>
+            </button>
+        {% endif %}
+    </div>
+
+{% endif %}

@@ -1,0 +1,14 @@
+{% extends 'layouts/base.html.twig' %}
+
+{% block title %}Категория {{ category.title }}{% endblock %}
+
+{% block body %}
+    <main class="container py-4">
+        <h1 class="mb-4">{{ category.title }}</h1>
+
+        {# Активные баннеры страницы категории. #}
+        {{ include('banners/_carousel.html.twig', {banners: banners, id: 'category'}) }}
+
+        {# Список товаров категории подключается, когда витрина каталога будет построена. #}
+    </main>
+{% endblock %}

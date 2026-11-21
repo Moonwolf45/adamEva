@@ -1,0 +1,79 @@
+{# Карточки дашборда: основной показатель — текущий календарный месяц, вторичная строка — всего за всё время. #}
+
+<div class="row">
+    {# Заказы: OrderRepository::countOrders() без отменённых; вторичная строка — total за всё время. #}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-primary">
+            <div class="inner">
+                <h3>{{ stats.formattedOrdersCurrent() }}</h3>
+
+                <p>Заказы ({{ stats.periodLabel() }})</p>
+
+                <p class="mb-0 small">Всего за всё время: {{ stats.formattedOrdersTotal() }}</p>
+            </div>
+
+            <i class="bi bi-cart4 small-box-icon fs-1" aria-hidden="true"></i>
+
+            <a href="#" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                Больше информации <i class="bi bi-link-45deg"></i>
+            </a>
+        </div>
+    </div>
+
+    {# User Registrations: основной показатель — текущий календарный месяц, вторичная строка — всего за всё время. #}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-warning">
+            <div class="inner">
+                <h3>{{ stats.formattedRegistrationsCurrent() }}</h3>
+
+                <p>Регистрации ({{ stats.periodLabel() }})</p>
+
+                <p class="mb-0 small">Всего за всё время: {{ stats.formattedRegistrationsTotal() }}</p>
+            </div>
+
+            <i class="bi bi-person-plus-fill small-box-icon fs-1" aria-hidden="true"></i>
+
+            <a href="#" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                Больше информации <i class="bi bi-link-45deg"></i>
+            </a>
+        </div>
+    </div>
+
+    {# Unique Visitors: один посетитель считается по IP. #}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-success">
+            <div class="inner">
+                <h3>{{ stats.formattedUniqueVisitorsCurrent() }}</h3>
+
+                <p>Уникальные посетители ({{ stats.periodLabel() }})</p>
+
+                <p class="mb-0 small">Всего за всё время: {{ stats.formattedUniqueVisitorsTotal() }}</p>
+            </div>
+
+            <i class="bi bi-people-fill small-box-icon fs-1" aria-hidden="true"></i>
+
+            <a href="#" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                Больше информации <i class="bi bi-link-45deg"></i>
+            </a>
+        </div>
+    </div>
+
+    {# Visits: каждая запись visitors — один визит одной сессии. #}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-danger">
+            <div class="inner">
+                <h3>{{ stats.formattedVisitsCurrent() }}</h3>
+
+                <p>Визиты ({{ stats.periodLabel() }})</p>
+
+                <p class="mb-0 small">Всего за всё время: {{ stats.formattedVisitsTotal() }}</p>
+            </div>
+
+            <i class="bi bi-graph-up-arrow small-box-icon fs-1" aria-hidden="true"></i>
+
+            <a href="#" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                Больше информации <i class="bi bi-link-45deg"></i>
+            </a>
+        </div>
+    </div>
+</div>

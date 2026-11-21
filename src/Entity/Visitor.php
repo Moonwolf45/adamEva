@@ -33,7 +33,11 @@ class Visitor
     #[ORM\Column(type: 'float', nullable: true, options: ['default' => null])]
     private ?float $longitude = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    /**
+     * Дата визита. Все счётчики дашборда (VisitorRepository) фильтруют по created_at,
+     * поэтому колонка проиндексирована — без индекса каждый запрос карточек сканирует всю таблицу.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, index: true)]
     #[Gedmo\Timestampable(on: 'create')]
     private ?\DateTimeImmutable $created_at = null;
 

@@ -4,6 +4,24 @@
     <meta http-equiv="Content-Type" content="text/html" charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" >
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="icon" href="{{ asset('images/favicon/favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ asset('images/favicon/favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon/apple-icon-180x180.png') }}">
+    <link rel="manifest" href="{{ path('app_manifest') }}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>{% block title %}Адам & Ева{% endblock %}</title>
+
+    {# Фронт-энтипойт: Bootstrap (CSS + JS) — нужен для карусели баннеров. #}
+    {{ importmap('front') }}
+
+    {% block stylesheets %}{% endblock %}
 </head>
-<body></body>
-<script></script>
+<body>
+    {% block body %}{% endblock %}
+
+    {% block javascript %}{% endblock %}
+</body>
+</html>

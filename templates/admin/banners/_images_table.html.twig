@@ -1,0 +1,40 @@
+{# Картинки баннера: превью, описание и ссылка каждой записи. #}
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+        <thead>
+            <tr>
+                <th style="width: 120px" scope="col">Превью</th>
+                <th scope="col">Описание</th>
+                <th scope="col">Ссылка</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for image in banner.images %}
+            <tr class="align-middle">
+                <td>
+                    <img src="{{ asset(image.image) }}" alt="{{ banner.title }}"
+                         class="img-fluid rounded" style="max-height: 80px;">
+                </td>
+                <td>{{ image.description|default('— Нет —') }}</td>
+                <td>
+                    {% if image.hasLink %}
+                        {{ image.link }}
+                        {% if image.isExternalLink %}
+                            <span class="badge text-bg-warning ms-1">внешняя</span>
+                        {% else %}
+                            <span class="badge text-bg-info ms-1">внутренняя</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-secondary">— Без ссылки —</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="3" class="text-center text-secondary py-4">Картинки не добавлены</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

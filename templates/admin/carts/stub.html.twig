@@ -1,0 +1,18 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    {{ title }}
+{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <a class="btn btn-secondary" href="{{ path('admin_carts_index') }}">
+                Назад к списку корзин
+            </a>
+        </div>
+        <div class="card-body">
+            <p class="mb-0 text-secondary">{{ message }}</p>
+        </div>
+    </div>
+{% endblock %}

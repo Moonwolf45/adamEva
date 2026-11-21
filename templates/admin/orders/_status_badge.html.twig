@@ -1,0 +1,11 @@
+{% set map = {
+    'new': { label: 'Новый', class: 'text-bg-primary' },
+    'processing': { label: 'В процессе', class: 'text-bg-info' },
+    'shipped': { label: 'Отправлен', class: 'text-bg-warning' },
+    'delivered': { label: 'Доставлен', class: 'text-bg-success' },
+    'cancelled': { label: 'Отменен', class: 'text-bg-secondary' },
+} %}
+
+{% set item = map[status] is defined ? map[status] : { label: status|default('—'), class: 'text-bg-secondary' } %}
+
+<span class="badge {{ item.class }}">{{ item.label }}</span>

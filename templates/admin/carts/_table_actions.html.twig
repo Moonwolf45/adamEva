@@ -1,0 +1,25 @@
+{#
+Действия строки списка корзин: просмотр (рабочий), удаление (реальное),
+а также заглушки «Оформить заказ» и «Восстановить».
+#}
+<a class="btn btn-info mb2" href="{{ path('admin_carts_show', {'id': row.id}) }}">
+    Посмотреть
+</a>
+
+{# Заглушка: оформление заказа из корзины в админке. #}
+<form method="post" action="{{ path('admin_carts_convert', {'id': row.id}) }}" class="d-inline-flex">
+    <input type="hidden" name="_token" value="{{ csrf_token('convert' ~ row.id) }}">
+    <button class="btn btn-warning mb2" title="Оформление заказа из корзины в разработке">Оформить заказ</button>
+</form>
+
+{# Заглушка: восстановление корзины. #}
+<form method="post" action="{{ path('admin_carts_restore', {'id': row.id}) }}" class="d-inline-flex">
+    <input type="hidden" name="_token" value="{{ csrf_token('restore' ~ row.id) }}">
+    <button class="btn btn-outline-success mb2" title="Восстановление корзины в разработке">Восстановить</button>
+</form>
+
+<form method="post" action="{{ path('admin_carts_delete', {'id': row.id}) }}"
+      onsubmit="return confirm('Удалить корзину {{ row.uuid }}? Позиции будут удалены.');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ row.id) }}">
+    <button class="btn btn-danger">Удалить</button>
+</form>

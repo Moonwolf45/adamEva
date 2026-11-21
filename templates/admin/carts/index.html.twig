@@ -1,0 +1,155 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Корзины
+{% endblock %}
+
+{% block body %}
+    {% set filter_params = {
+        id: filter.id,
+        uuid: filter.uuid,
+        empty: filter.empty is null ? null : (filter.empty ? '1' : '0'),
+        sort: filter.sortBy,
+        dir: filter.sortDir,
+    } %}
+
+    {% set filter_only_params = {
+        id: filter.id,
+        uuid: filter.uuid,
+        empty: filter.empty is null ? null : (filter.empty ? '1' : '0'),
+    } %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Фильтр</h3>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_carts_index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="sort" value="{{ filter.sortBy }}">
+                <input type="hidden" name="dir" value="{{ filter.sortDir }}">
+
+                <div class="col-auto">
+                    <label for="filter-id" class="form-label">ID</label>
+                    <input type="number" class="form-control" id="filter-id" name="id" min="1" value="{{ filter.id }}">
+                </div>
+
+                <div class="col">
+                    <label for="filter-uuid" class="form-label">UUID корзины</label>
+                    <input type="text" class="form-control" id="filter-uuid" name="uuid"
+                           value="{{ filter.uuid }}" placeholder="Поиск по UUID">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-empty" class="form-label">Содержимое</label>
+                    <select class="form-select" id="filter-empty" name="empty">
+                        <option value="">Все</option>
+                        <option value="1"{{ filter.empty is same as(true) ? ' selected' }}>Пустые</option>
+                        <option value="0"{{ filter.empty is same as(false) ? ' selected' }}>Непустые</option>
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+                    {# Сброс: пустые корзины по умолчанию, параметр empty не передаётся. #}
+                    <a href="{{ path('admin_carts_index') }}" class="btn btn-outline-secondary">Пустые корзины</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                Корзины (найдено: {{ total|default(carts|length) }}), пустых: {{ emptyCount|default(0) }}
+            </h3>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 10px" scope="col">#</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'ID',
+                            field: 'id',
+                            route: 'admin_carts_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'UUID',
+                            field: 'uuid',
+                            route: 'admin_carts_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    {# Сортировка по позициям/сумме невозможна: это alias скалярных подзапросов
+                       из SELECT, ORDER BY в DQL их не поддерживает. #}
+                    <th scope="col">Позиций</th>
+                    <th scope="col">Сумма позиций</th>
+                    <th scope="col">Покупатель</th>
+                    <th scope="col">Дата создания</th>
+                    <th scope="col">Дата обновления</th>
+                    <th scope="col">Синхронизировано</th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in carts %}
+                    <tr class="align-middle">
+                        <td>{{ loop.index + (currentPage - 1) * perPage }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>
+                            <a href="{{ path('admin_carts_show', {'id': row.id}) }}">{{ row.uuid }}</a>
+                        </td>
+                        <td>
+                            {% if row.items_count == 0 %}
+                                <span class="badge text-bg-secondary">Пустая</span>
+                            {% else %}
+                                <span class="badge text-bg-primary">{{ row.items_count }}</span>
+                            {% endif %}
+                        </td>
+                        {# Сумма позиций в копейках: 129900 -> «1 299,00 ₽». #}
+                        <td class="text-nowrap">{{ (row.items_sum / 100)|number_format(2, ',', ' ') }} ₽</td>
+                        <td>
+                            {% if row.userId %}
+                                #{{ row.userId }}
+                            {% else %}
+                                <span class="text-secondary">Гостевая</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.createdAt|date('d.m.Y H:i') }}</td>
+                        <td>{{ row.updatedAt|date('d.m.Y H:i') }}</td>
+                        <td>{{ row.syncedAt is null ? '—' : row.syncedAt|date('d.m.Y H:i') }}</td>
+                        <td>
+                            {% include 'admin/carts/_table_actions.html.twig' with {row: row} only %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center text-secondary py-4">
+                            Корзины не найдены
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if maxPages > 1 %}
+            <div class="card-footer d-flex justify-content-center">
+                {% include 'admin/_parts/pagination.html.twig' with {
+                    current_page: currentPage,
+                    max_pages: maxPages,
+                    route: 'admin_carts_index',
+                    route_paginated: 'admin_carts_paginated_index',
+                    params: filter_params,
+                } only %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

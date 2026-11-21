@@ -1,0 +1,119 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Корзина #{{ cart.id }}
+{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <a class="btn btn-secondary" href="{{ path('admin_carts_index') }}">
+                Назад к списку корзин
+            </a>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <tbody>
+                <tr>
+                    <th>ID</th>
+                    <td>{{ cart.id }}</td>
+                </tr>
+                <tr>
+                    <th>UUID</th>
+                    <td>{{ cart.uuid }}</td>
+                </tr>
+                <tr>
+                    <th>Покупатель</th>
+                    <td>
+                        {% if cart.userId %}
+                            #{{ cart.userId }}
+                        {% else %}
+                            <span class="text-secondary">Гостевая корзина</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Дата создания</th>
+                    <td>{{ cart.createdAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Дата обновления</th>
+                    <td>{{ cart.updatedAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Синхронизировано</th>
+                    <td>{{ cart.syncedAt is null ? '—' : cart.syncedAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                </tbody>
+            </table>
+
+            {# Позиции корзины: товар подгружается по productId, удалённый товар помечен. #}
+            <h3 class="card-title px-3 pt-3">Позиции корзины</h3>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead>
+                    <tr>
+                        <th style="width: 10px" scope="col">#</th>
+                        <th scope="col">Товар</th>
+                        <th scope="col">Артикул</th>
+                        <th scope="col">ID товара</th>
+                        <th scope="col">Кол-во</th>
+                        <th scope="col">Цена</th>
+                        <th scope="col">Сумма</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% set total = 0 %}
+                    {% for item in items|default([]) %}
+                        {% set line_total = (item.price * item.quantity)|default(0) %}
+                        {% set total = total + line_total %}
+                        <tr class="align-middle">
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                {% if item.product_title is null %}
+                                    <span class="text-danger">Товар удалён</span>
+                                {% else %}
+                                    {{ item.product_title }}
+                                {% endif %}
+                            </td>
+                            <td>{{ item.product_article|default('—') }}</td>
+                            <td>
+                                {% if item.productId %}
+                                    <a href="{{ path('admin_products_show', {id: item.productId}) }}">{{ item.productId }}</a>
+                                {% else %}
+                                    <span class="text-secondary">—</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.quantity }}</td>
+                            {# Цена позиции в копейках: 129900 -> «1 299,00 ₽». #}
+                            <td class="text-nowrap">{{ (item.price / 100)|number_format(2, ',', ' ') }} ₽</td>
+                            <td class="text-nowrap">{{ (line_total / 100)|number_format(2, ',', ' ') }} ₽</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-secondary py-4">
+                                Корзина пуста
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    {% if items|default([])|length > 0 %}
+                        <tfoot>
+                        <tr>
+                            <th colspan="6" class="text-end">Итого позиций:</th>
+                            <td class="text-nowrap">{{ (total / 100)|number_format(2, ',', ' ') }} ₽</td>
+                        </tr>
+                        </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <form method="post" action="{{ path('admin_carts_delete', {'id': cart.id}) }}"
+                  onsubmit="return confirm('Удалить корзину {{ cart.uuid }}? Позиции будут удалены.');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ cart.id) }}">
+                <button class="btn btn-danger">Удалить корзину</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

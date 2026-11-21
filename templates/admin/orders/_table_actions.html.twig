@@ -1,0 +1,25 @@
+{#
+Действия строки списка заказов:
+- просмотр — рабочая read-only карточка;
+- редактирование, смена статуса («Обработать»), удаление — заглушки,
+  контроллеры только добавляют flash и возвращают на список.
+#}
+<a class="btn btn-info mb2" href="{{ path('admin_orders_show', {'id': row.id}) }}">
+    Посмотреть
+</a>
+<a class="btn btn-primary mb2" href="{{ path('admin_orders_edit', {'id': row.id}) }}">
+    Редактировать
+</a>
+
+{# Заглушка обработки заказа: смена статуса. Контроллер записи в БД не реализует. #}
+<form method="post" action="{{ path('admin_orders_status', {'id': row.id, 'status': 'processing'}) }}"
+      class="d-inline-flex align-items-center gap-1">
+    <input type="hidden" name="_token" value="{{ csrf_token('status' ~ row.id) }}">
+    <button class="btn btn-warning" title="Обработка заказа в разработке">Обработать</button>
+</form>
+
+<form method="post" action="{{ path('admin_orders_delete', {'id': row.id}) }}"
+      onsubmit="return confirm('Удаление заказов в разработке: заказ не будет удалён. Продолжить?');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ row.id) }}">
+    <button class="btn btn-danger">Удалить</button>
+</form>

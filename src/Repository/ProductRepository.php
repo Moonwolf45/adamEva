@@ -13,11 +13,8 @@ use Symfony\Contracts\Cache\TagAwareCacheInterface;
 /**
  * @extends ServiceEntityRepository<Product>
  */
-class ProductRepository extends ServiceEntityRepository
-{
-    /**
-     * Поля, по которым разрешена сортировка товаров.
-     */
+class ProductRepository extends ServiceEntityRepository {
+    /** Поля, по которым разрешена сортировка товаров. */
     private const array SORT_COLUMNS = [
         'id' => 'p.id',
         'title' => 'p.title',
@@ -29,59 +26,33 @@ class ProductRepository extends ServiceEntityRepository
 
     private TagAwareCacheInterface $cache;
 
-    public function __construct(ManagerRegistry $registry, TagAwareCacheInterface $tagAwareRedisPool)
-    {
-        parent::__construct($registry, Product::class);
+    public function __construct(ManagerRegistry $registry, TagAwareCacheInterface $tagAwareRedisPool) { parent::__construct($registry, Product::class); $this->cache = $tagAwareRedisPool; }
 
-        $this->cache = $tagAwareRedisPool;
-    }
-
-    /**
-     * Список товаров с фильтрацией, сортировкой и постраничной навигацией.
-     */
-    public function findPaginatedWithFilter(
-        ProductFilter $filter,
-        int $page = 1,
-        int $limit = 10
-    ): array {
+    /** Список товаров с фильтрацией, сортировкой и постраничной навигацией. */
+    public function findPaginatedWithFilter(ProductFilter $filter, int $page = 1, int $limit = 10): array {
         // 'p' — товар, 'c' — его основная категория
         $queryBuilder = $this->createQueryBuilder('p')
-            ->select(
-                'p.id',
-                'p.title',
-                'p.article',
-                'p.price',
-                'p.status',
-                'p.created_at',
-                'p.updated_at',
-                'c.id AS category_id',
-                'c.title AS category_title'
-            )
+            ->select('p.id', 'p.title', 'p.article', 'p.price', 'p.status', 'p.created_at', 'p.updated_at', 'c.id AS category_id', 'c.title AS category_title')
             ->leftJoin('p.main_category', 'c');
 
         if ($filter->id !== null) {
-            $queryBuilder->andWhere('p.id = :id')
-                ->setParameter('id', $filter->id);
+            $queryBuilder->andWhere('p.id = :id')->setParameter('id', $filter->id);
         }
 
         if ($filter->title !== null && $filter->title !== '') {
-            $queryBuilder->andWhere('p.title LIKE :search')
-                ->setParameter('search', '%' . $filter->title . '%');
+            $queryBuilder->andWhere('p.title LIKE :search')->setParameter('search', '%' . $filter->title . '%');
         }
 
         if ($filter->category !== null) {
-            $queryBuilder->andWhere('c.id = :category')
-                ->setParameter('category', $filter->category);
+            $queryBuilder->andWhere('c.id = :category')->setParameter('category', $filter->category);
         }
 
         if ($filter->article !== null && $filter->article !== '') {
-            $queryBuilder->andWhere('p.article LIKE :article')
-                ->setParameter('article', '%' . $filter->article . '%');
+            $queryBuilder->andWhere('p.article LIKE :article')->setParameter('article', '%' . $filter->article . '%');
         }
 
         if ($filter->status !== null) {
-            $queryBuilder->andWhere('p.status = :status')
-                ->setParameter('status', $filter->status);
+            $queryBuilder->andWhere('p.status = :status')->setParameter('status', $filter->status);
         }
 
         $countQueryBuilder = clone $queryBuilder;
@@ -106,19 +77,11 @@ class ProductRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
 
-        return [
-            'items' => $items,
-            'total' => (int) $countItems,
-        ];
+        return ['items' => $items, 'total' => (int) $countItems];
     }
 
-    /**
-     * Список товаров для select2 (id => «Название — Артикул»).
-     *
-     * @return array<int, string>
-     */
-    public function findChoicesForFilter(): array
-    {
+    /** Список товаров для select2 (id => «Название — Артикул»). @return array<int, string> */
+    public function findChoicesForFilter(): array {
         $rows = $this->createQueryBuilder('p')
             ->select('p.id', 'p.title', 'p.article')
             ->andWhere('p.status = true')
@@ -127,10 +90,30 @@ class ProductRepository extends ServiceEntityRepository
             ->getScalarResult();
 
         $choices = [];
+
         foreach ($rows as $row) {
             $choices[(int) $row['id']] = $row['title'] . ' — ' . $row['article'];
         }
 
         return $choices;
+    }
+
+    /**
+     * Последние активные товары для карточки дашборда.
+     * Мягко удалённые товары исключаются явным условием: слушатель и SQL-фильтр
+     * Gedmo SoftDeleteable в проекте не зарегистрированы (в services.yaml только Sluggable и Timestampable).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function recentForDashboard(int $limit = 5): array {
+        return $this->createQueryBuilder('p')
+            ->select('p.id', 'p.title', 'p.price', 'p.status')
+            ->andWhere('p.status = true')
+            ->andWhere('p.deleted_at IS NULL')
+            ->orderBy('p.created_at', 'DESC')
+            ->orderBy('p.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getScalarResult();
     }
 }

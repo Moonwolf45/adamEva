@@ -24,7 +24,7 @@
             "bootstrap/cache/**",
             "*.log",
             ".env*",
-            "u0281429_sexec.sql"
+            "old/"
         ]
     },
     "security": {

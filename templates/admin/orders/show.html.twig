@@ -1,0 +1,194 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Заказ {{ order.number }}
+{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            {# Редактирование и обработка заказа — заглушки, поэтому только возврат к списку. #}
+            <a class="btn btn-secondary" href="{{ path('admin_orders_index') }}">
+                Назад к списку заказов
+            </a>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <tbody>
+                <tr>
+                    <th>ID</th>
+                    <td>{{ order.id }}</td>
+                </tr>
+                <tr>
+                    <th>Номер заказа</th>
+                    <td>{{ order.number }}</td>
+                </tr>
+                <tr>
+                    <th>Статус</th>
+                    <td>{{ include('admin/orders/_status_badge.html.twig', {status: order.status}) }}</td>
+                </tr>
+                <tr>
+                    <th>Оплата</th>
+                    <td>{{ include('admin/orders/_payment_status_badge.html.twig', {status: order.paymentStatus}) }}</td>
+                </tr>
+                <tr>
+                    <th>Способ оплаты</th>
+                    <td>{{ order.paymentName|default('—') }}</td>
+                </tr>
+                <tr>
+                    <th>Платёжная ссылка</th>
+                    <td>{{ order.paymentRef|default('—') }}</td>
+                </tr>
+                <tr>
+                    <th>Доставка</th>
+                    <td>{{ order.deliveryName|default('—') }}</td>
+                </tr>
+                {# Все суммы хранятся в копейках: 129900 -> «1 299,00 ₽». #}
+                <tr>
+                    <th>Товары</th>
+                    <td class="text-nowrap">{{ (order.itemsTotal / 100)|number_format(2, ',', ' ') }} ₽</td>
+                </tr>
+                <tr>
+                    <th>Скидка</th>
+                    <td class="text-nowrap">{{ (order.discountTotal / 100)|number_format(2, ',', ' ') }} ₽</td>
+                </tr>
+                <tr>
+                    <th>Доставка</th>
+                    <td class="text-nowrap">{{ (order.deliveryTotal / 100)|number_format(2, ',', ' ') }} ₽</td>
+                </tr>
+                <tr>
+                    <th>Итого</th>
+                    <td class="text-nowrap fw-bold">{{ (order.total / 100)|number_format(2, ',', ' ') }} ₽</td>
+                </tr>
+                <tr>
+                    <th>UUID корзины</th>
+                    <td>{{ order.cartUuid|default('—') }}</td>
+                </tr>
+                <tr>
+                    <th>Комментарий администратора</th>
+                    <td>{{ order.adminComment|default('—') }}</td>
+                </tr>
+                <tr>
+                    <th>Оплачен</th>
+                    <td>{{ order.paidAt is null ? '—' : order.paidAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Отправлен</th>
+                    <td>{{ order.shippedAt is null ? '—' : order.shippedAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Завершён</th>
+                    <td>{{ order.completedAt is null ? '—' : order.completedAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Дата создания</th>
+                    <td>{{ order.createdAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Дата обновления</th>
+                    <td>{{ order.updatedAt|date('d.m.Y H:i:s') }}</td>
+                </tr>
+                </tbody>
+            </table>
+
+            {# Покупатель заказа: строка order_customer. #}
+            <h3 class="card-title px-3 pt-3">Покупатель</h3>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <tbody>
+                    {% if details is null %}
+                        <tr>
+                            <td colspan="2" class="text-center text-secondary py-4">
+                                Данные покупателя не найдены
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <th>ФИО</th>
+                            <td>{{ details.customer_name|default('—') }}</td>
+                        </tr>
+                        <tr>
+                            <th>E-mail</th>
+                            <td>{{ details.customer_email|default('—') }}</td>
+                        </tr>
+                        <tr>
+                            <th>Телефон</th>
+                            <td>{{ details.customer_phone|default('—') }}</td>
+                        </tr>
+                        <tr>
+                            <th>Адрес</th>
+                            <td>{{ details.address|default('—') }}</td>
+                        </tr>
+                        <tr>
+                            <th>Комментарий покупателя</th>
+                            <td>{{ details.customer_comment|default('—') }}</td>
+                        </tr>
+                        <tr>
+                            <th>Покупатель в базе</th>
+                            <td>
+                                {% if details.customer_id %}
+                                    #{{ details.customer_id }}
+                                {% else %}
+                                    <span class="text-secondary">Гостевой заказ</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            {# Позиции заказа: снапшоты товара на момент оформления. #}
+            <h3 class="card-title px-3 pt-3">Позиции заказа</h3>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead>
+                    <tr>
+                        <th style="width: 10px" scope="col">#</th>
+                        <th scope="col">Товар</th>
+                        <th scope="col">Артикул</th>
+                        <th scope="col">ID товара</th>
+                        <th scope="col">Кол-во</th>
+                        <th scope="col">Цена</th>
+                        <th scope="col">Сумма</th>
+                        <th scope="col">Скидка</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in items|default([]) %}
+                        <tr class="align-middle">
+                            <td>{{ loop.index }}</td>
+                            <td>{{ item.product_title|default('—') }}</td>
+                            <td>{{ item.product_article|default('—') }}</td>
+                            <td>
+                                {% if item.product_id %}
+                                    <a href="{{ path('admin_products_show', {id: item.product_id}) }}">{{ item.product_id }}</a>
+                                {% else %}
+                                    <span class="text-secondary">—</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.quantity }}</td>
+                            <td class="text-nowrap">{{ (item.price / 100)|number_format(2, ',', ' ') }} ₽</td>
+                            <td class="text-nowrap">{{ (item.total / 100)|number_format(2, ',', ' ') }} ₽</td>
+                            <td>
+                                {% set promotion = item.promotion|default([]) %}
+                                {% if promotion is not empty %}
+                                    {{ promotion.type|default('—') }} {{ promotion.value|default('') }} −{{ (promotion.amount / 100)|number_format(2, ',', ' ') }} ₽
+                                {% else %}
+                                    <span class="text-secondary">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-secondary py-4">
+                                Позиции заказа не найдены
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -102,7 +102,11 @@ class Order
     #[ORM\OneToMany(targetEntity: OrderItem::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
     private Collection $items;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    /**
+     * Дата создания заказа. Счётчики дашборда (заказы/продажи) фильтруют по created_at,
+     * поэтому колонка проиндексирована — без индекса каждый запрос карточек сканирует всю таблицу.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, index: true)]
     #[Gedmo\Timestampable(on: 'create')]
     private ?\DateTimeImmutable $created_at = null;
 

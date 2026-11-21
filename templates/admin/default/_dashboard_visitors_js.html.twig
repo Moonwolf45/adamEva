@@ -1,0 +1,18 @@
+{# График посетителей: подневные серии DashboardChartSeries из DashboardService::visitorsSeries(). #}
+
+<script type="module">
+    import { ApexCharts } from 'apexcharts';
+
+    const visitors_chart = new ApexCharts(document.querySelector('#visitors-chart'), {
+        series: {{ visitorsChart.series|json_encode|raw }},
+        chart: { height: 200, type: 'line', toolbar: { show: false } },
+        colors: ['#0d6efd', '#adb5bd'],
+        stroke: { curve: 'smooth' },
+        grid: { borderColor: '#e7e7e7', row: { colors: ['#f3f3f3', 'transparent'], opacity: 0.5 } },
+        legend: { show: false },
+        markers: { size: 1 },
+        xaxis: { categories: {{ visitorsChart.labels|json_encode|raw }} },
+    });
+
+    visitors_chart.render();
+</script>

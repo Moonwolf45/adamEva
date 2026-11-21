@@ -43,10 +43,6 @@ final class CategoriesController extends AbstractController
             throw $this->createNotFoundException('Страница не найдена');
         }
 
-        if ($result->maxPages > 0 && $page > $result->maxPages) {
-            throw $this->createNotFoundException('Страница не найдена');
-        }
-
         return $this->render('admin/categories/index.html.twig', [
             'categories' => $result->items,
             'total' => $result->total,
@@ -135,7 +131,7 @@ final class CategoriesController extends AbstractController
     #[Route('/{id}', name: 'admin_categories_delete', methods: ['POST'])]
     public function delete(Request $request, Category $category, CategoryService $service): Response
     {
-        if ($this->isCsrfTokenValid('delete' . (string) $category->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('delete' . (string)$category->getId(), $request->getPayload()->getString('_token'))) {
             $service->delete($category);
         }
 

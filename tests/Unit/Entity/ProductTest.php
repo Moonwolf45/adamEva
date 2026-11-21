@@ -20,11 +20,21 @@ final class ProductTest extends TestCase
 
         self::assertNull($product->getId());
         self::assertNull($product->getSlug());
+        self::assertNull($product->getTitle());
+        self::assertNull($product->getArticle());
+        self::assertNull($product->getModel());
+        self::assertNull($product->getDescription());
+        self::assertNull($product->getMetaKeywords());
+        self::assertNull($product->getMetaDescription());
+        self::assertNull($product->getImage());
+        self::assertNull($product->getMainCategory());
+        self::assertNull($product->getCreatedAt());
+        self::assertNull($product->getUpdatedAt());
+        self::assertNull($product->getDeletedAt());
         self::assertCount(0, $product->getCategories());
         self::assertCount(0, $product->getImages());
         self::assertSame(0, $product->getPrice());
         self::assertTrue($product->isStatus());
-        self::assertNull($product->getDeletedAt());
     }
 
     public function testScalarGettersAndSetters(): void
@@ -51,6 +61,7 @@ final class ProductTest extends TestCase
     public function testSettersReturnSameProductForFluentChaining(): void
     {
         $product = new Product();
+        $mainCategory = new Category();
 
         self::assertSame($product, $product->setTitle('X'));
         self::assertSame($product, $product->setArticle('A'));
@@ -61,6 +72,10 @@ final class ProductTest extends TestCase
         self::assertSame($product, $product->setMetaDescription(null));
         self::assertSame($product, $product->setDescription('d'));
         self::assertSame($product, $product->setImage(null));
+        self::assertSame($product, $product->setDeletedAt(null));
+        self::assertSame($product, $product->setMainCategory($mainCategory));
+        self::assertSame($product, $product->addCategory($mainCategory));
+        self::assertSame($product, $product->addProductImage(new ProductImage()));
     }
 
     public function testSettersAllowNullForNullableFields(): void
@@ -78,6 +93,48 @@ final class ProductTest extends TestCase
         self::assertNull($product->getImage());
     }
 
+    /**
+     * Ни id, ни slug не имеют публичных сеттеров:
+     * id назначает Doctrine при persist/flush, slug — Gedmo.
+     */
+    public function testIdAndSlugAreNotWritableViaPublicApi(): void
+    {
+        $product = new Product();
+        $product->setTitle('Товар')->setArticle('ART-1')->setPrice(100);
+
+        self::assertNull($product->getId());
+        self::assertNull($product->getSlug());
+    }
+
+    /**
+     * @throws \ReflectionException
+     */
+    public function testIdIsReadableAfterReflectionAssignment(): void
+    {
+        $product = new Product();
+        self::setEntityProperty($product, 'id', 99);
+
+        self::assertSame(99, $product->getId());
+    }
+
+    /**
+     * created_at/updated_at — только геттеры; значения проставляет Gedmo.
+     *
+     * @throws \ReflectionException
+     */
+    public function testTimestampsAreReadableAfterGedmoAssignment(): void
+    {
+        $product = new Product();
+        $createdAt = new DateTimeImmutable('2024-01-01 00:00:00');
+        $updatedAt = new DateTimeImmutable('2024-02-02 12:00:00');
+
+        self::setEntityProperty($product, 'created_at', $createdAt);
+        self::setEntityProperty($product, 'updated_at', $updatedAt);
+
+        self::assertSame($createdAt, $product->getCreatedAt());
+        self::assertSame($updatedAt, $product->getUpdatedAt());
+    }
+
     public function testMainCategoryIsStoredAndReadable(): void
     {
         $product = new Product();
@@ -87,6 +144,18 @@ final class ProductTest extends TestCase
         $product->setMainCategory($category);
 
         self::assertSame($category, $product->getMainCategory());
+    }
+
+    public function testMainCategoryIsReplaceable(): void
+    {
+        $product = new Product();
+        $first = new Category();
+        $second = new Category();
+
+        $product->setMainCategory($first);
+        $product->setMainCategory($second);
+
+        self::assertSame($second, $product->getMainCategory());
     }
 
     public function testAddCategoryAddsToBothSidesOfRelation(): void
@@ -121,6 +190,10 @@ final class ProductTest extends TestCase
         self::assertCount(1, $first->getProducts());
     }
 
+    /**
+     * Регрессия: несохранённые категории (id === null) схлопываются
+     * в одну, потому что (int) null === 0.
+     */
     public function testAddCategoryDeduplicatesUnsavedCategoriesWithNullId(): void
     {
         $product = new Product();
@@ -132,6 +205,11 @@ final class ProductTest extends TestCase
 
         self::assertCount(1, $product->getCategories());
         self::assertFalse($product->getCategories()->contains($second));
+
+        // Дедупликация отсекает addCategory() до Category::addProduct(),
+        // поэтому вторая категория не получает обратную связь.
+        self::assertCount(1, $first->getProducts());
+        self::assertCount(0, $second->getProducts());
     }
 
     public function testAddCategoryKeepsDistinctCategories(): void
@@ -156,6 +234,22 @@ final class ProductTest extends TestCase
         $product = new Product();
         $category = new Category();
         self::setEntityId($category, 5);
+
+        $product->addCategory($category);
+        $product->removeCategory($category);
+
+        self::assertCount(0, $product->getCategories());
+        self::assertCount(0, $category->getProducts());
+    }
+
+    /**
+     * removeCategory() работает по object identity (removeElement),
+     * в отличие от addCategory(), который дедуплицирует по id.
+     */
+    public function testRemoveCategoryOfUnsavedCategoryRemovesByObjectIdentity(): void
+    {
+        $product = new Product();
+        $category = new Category();
 
         $product->addCategory($category);
         $product->removeCategory($category);
@@ -193,6 +287,30 @@ final class ProductTest extends TestCase
         self::assertCount(0, $category->getProducts());
     }
 
+    /**
+     * removeCategory() аннулирует только связь этого товара;
+     * другие товары, разделяющие категорию, не затрагиваются.
+     */
+    public function testRemoveCategoryDoesNotAffectOtherProductSharingIt(): void
+    {
+        $firstProduct = new Product();
+        $secondProduct = new Product();
+        $category = new Category();
+        self::setEntityId($category, 12);
+
+        $firstProduct->addCategory($category);
+        $secondProduct->addCategory($category);
+
+        self::assertCount(2, $category->getProducts());
+
+        $firstProduct->removeCategory($category);
+
+        self::assertCount(0, $firstProduct->getCategories());
+        self::assertCount(1, $secondProduct->getCategories());
+        self::assertCount(1, $category->getProducts());
+        self::assertTrue($category->getProducts()->contains($secondProduct));
+    }
+
     public function testAddProductImageLinksImageToProduct(): void
     {
         $product = new Product();
@@ -201,6 +319,7 @@ final class ProductTest extends TestCase
         $product->addProductImage($image);
 
         self::assertCount(1, $product->getImages());
+        self::assertTrue($product->getImages()->contains($image));
         self::assertSame($product, $image->getProduct());
     }
 
@@ -213,6 +332,28 @@ final class ProductTest extends TestCase
         $product->addProductImage($image);
 
         self::assertCount(1, $product->getImages());
+        self::assertSame($product, $image->getProduct());
+    }
+
+    /**
+     * Ветка contains() === true: повторная добавка существующей
+     * картинки не добавляет элемент и не трогает владельца.
+     */
+    public function testAddProductImageDoesNotReassignOwnerOfPresentImage(): void
+    {
+        $product = new Product();
+        $other = new Product();
+        $image = new ProductImage();
+
+        $product->addProductImage($image);
+
+        // Прямой обход публичного API товара: владелец переназначен вручную.
+        $image->setProduct($other);
+
+        $product->addProductImage($image);
+
+        self::assertCount(1, $product->getImages());
+        self::assertSame($other, $image->getProduct());
     }
 
     public function testRemoveProductImageResetsOwningProduct(): void
@@ -227,7 +368,12 @@ final class ProductTest extends TestCase
         self::assertNull($image->getProduct());
     }
 
-    public function testRemoveProductImageKeepsForeignOwnerIntact(): void
+    /**
+     * addProductImage() всегда перезаписывает владельца на этот товар,
+     * а removeProductImage() аннулирует владельца, если он указывает
+     * на этот товар. Предыдущий владелец восстанавливаться не должен.
+     */
+    public function testRemoveProductImageResetsOwnerAfterAddProductImageReassignsIt(): void
     {
         $product = new Product();
         $other = new Product();
@@ -235,6 +381,34 @@ final class ProductTest extends TestCase
 
         $image->setProduct($other);
         $product->addProductImage($image);
+
+        // addProductImage() вытесняет внешнего владельца этим товаром.
+        self::assertSame($product, $image->getProduct());
+        self::assertCount(1, $product->getImages());
+
+        // Прежний товар теряет владельца, но сохраняет элемент в своей
+        // коллекции: owner и collection аннулируются асимметрично.
+        self::assertCount(1, $other->getImages());
+        self::assertTrue($other->getImages()->contains($image));
+
+        $product->removeProductImage($image);
+
+        self::assertCount(0, $product->getImages());
+        self::assertNull($image->getProduct());
+    }
+
+    /**
+     * Условие productImage->getProduct() === this в removeProductImage():
+     * при чужом владельце элемент удаляется из коллекции, владелец сохраняется.
+     */
+    public function testRemoveProductImageKeepsForeignOwner(): void
+    {
+        $product = new Product();
+        $other = new Product();
+        $image = new ProductImage();
+
+        $product->addProductImage($image);
+        $image->setProduct($other);
 
         $product->removeProductImage($image);
 
@@ -263,18 +437,19 @@ final class ProductTest extends TestCase
     }
 
     /**
-     * @return list<array{int, float}>
+     * @return array<string, array{int, float}>
      */
     public static function priceProvider(): array
     {
         return [
-            [0, 0.0],
-            [1, 0.01],
-            [100, 1.0],
-            [1, 0.01],
-            [99, 0.99],
-            [123456, 1234.56],
-            [1000000, 10000.0],
+            'zero' => [0, 0.0],
+            'one kopeck' => [1, 0.01],
+            'one ruble' => [100, 1.0],
+            '99 kopecks' => [99, 0.99],
+            'mixed' => [123456, 1234.56],
+            'large' => [1000000, 10000.0],
+            'negative ruble' => [-100, -1.0],
+            'negative kopeck' => [-1, -0.01],
         ];
     }
 
@@ -284,6 +459,7 @@ final class ProductTest extends TestCase
         $product = new Product();
         $product->setPrice($price);
 
+        self::assertIsFloat($product->getPriceAsFloat());
         self::assertSame($expected, $product->getPriceAsFloat());
     }
 
@@ -304,7 +480,7 @@ final class ProductTest extends TestCase
         $product = new Product();
         $deletedAt = new DateTimeImmutable('2024-05-01 12:00:00');
 
-        $product->setDeletedAt($deletedAt);
+        self::assertSame($product, $product->setDeletedAt($deletedAt));
 
         self::assertSame($deletedAt, $product->getDeletedAt());
         self::assertNull($product->getCreatedAt());
@@ -325,7 +501,15 @@ final class ProductTest extends TestCase
      */
     private static function setEntityId(object $entity, int $id): void
     {
-        $property = (new ReflectionObject($entity))->getProperty('id');
-        $property->setValue($entity, $id);
+        self::setEntityProperty($entity, 'id', $id);
+    }
+
+    /**
+     * @throws \ReflectionException
+     */
+    private static function setEntityProperty(object $entity, string $property, mixed $value): void
+    {
+        $reflection = new ReflectionObject($entity)->getProperty($property);
+        $reflection->setValue($entity, $value);
     }
 }

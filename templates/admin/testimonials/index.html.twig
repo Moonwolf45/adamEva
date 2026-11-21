@@ -1,0 +1,217 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Отзывы
+{% endblock %}
+
+{% block stylesheets %}
+    {{ include('admin/_parts/select2_styles.html.twig') }}
+{% endblock %}
+
+{% block body %}
+    {% set filter_params = {
+        id: filter.id,
+        name: filter.name,
+        rating: filter.rating,
+        customer: filter.customer,
+        status: filter.status,
+        sort: filter.sortBy,
+        dir: filter.sortDir,
+    } %}
+
+    {% set filter_only_params = {
+        id: filter.id,
+        name: filter.name,
+        rating: filter.rating,
+        customer: filter.customer,
+        status: filter.status,
+    } %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Фильтр</h3>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_testimonials_index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="sort" value="{{ filter.sortBy }}">
+                <input type="hidden" name="dir" value="{{ filter.sortDir }}">
+
+                <div class="col-auto">
+                    <label for="filter-id" class="form-label">ID</label>
+                    <input type="number" class="form-control" id="filter-id" name="id" min="1" value="{{ filter.id }}">
+                </div>
+
+                <div class="col">
+                    <label for="filter-name" class="form-label">Имя</label>
+                    <input type="text" class="form-control" id="filter-name" name="name"
+                           value="{{ filter.name }}" placeholder="Поиск по имени">
+                </div>
+
+                <div class="col">
+                    <label for="filter-customer" class="form-label">Покупатель</label>
+                    <select class="form-select select2-testimonial-customer-filter" id="filter-customer"
+                            name="customer" data-placeholder="Выберите покупателя...">
+                        <option value="">Все</option>
+                        {% for customer in customerChoices %}
+                            <option value="{{ customer.id }}"{{ filter.customer == customer.id ? ' selected' }}>
+                                {{ customer.label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-rating" class="form-label">Оценка</label>
+                    <select class="form-select" id="filter-rating" name="rating">
+                        <option value="">Все</option>
+                        {% for rating in 1..5 %}
+                            <option value="{{ rating }}"{{ filter.rating == rating ? ' selected' }}>{{ rating }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-status" class="form-label">Статус</label>
+                    <select class="form-select" id="filter-status" name="status">
+                        <option value="">Все</option>
+                        <option value="1"{{ filter.status is same as(true) ? ' selected' }}>Активен</option>
+                        <option value="0"{{ filter.status is same as(false) ? ' selected' }}>Отключен</option>
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+                    <a href="{{ path('admin_testimonials_index') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Отзывы (найдено: {{ total|default(testimonials|length) }})</h3>
+            <div class="card-tools">
+                <a class="btn btn-primary" href="{{ path('admin_testimonials_new') }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить отзыв
+                </a>
+            </div>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 10px" scope="col">#</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'ID',
+                            field: 'id',
+                            route: 'admin_testimonials_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Имя',
+                            field: 'name',
+                            route: 'admin_testimonials_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">Текст отзыва</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Оценка',
+                            field: 'rating',
+                            route: 'admin_testimonials_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Статус',
+                            field: 'status',
+                            route: 'admin_testimonials_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Покупатель',
+                            field: 'customer',
+                            route: 'admin_testimonials_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">Дата создания</th>
+                    <th scope="col">Дата обновления</th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in testimonials %}
+                    <tr class="align-middle">
+                        <td>{{ loop.index + (currentPage - 1) * perPage }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>
+                            <a href="{{ path('admin_testimonials_show', {'id': row.id}) }}">{{ row.name }}</a>
+                        </td>
+                        <td>
+                            {% set content = row.content|default('')|trim %}
+                            {{ content|slice(0, 60) }}{% if content|length > 60 %}…{% endif %}
+                        </td>
+                        <td>{{ row.rating }}</td>
+                        <td>
+                            {{ include('admin/_parts/testimonial_status_badge.html.twig', {status: row.status}) }}
+                        </td>
+                        <td>
+                            {% if row.customer_id %}
+                                {{ row.customer_email|default('—') }}
+                            {% else %}
+                                <span class="text-secondary">— Без покупателя —</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.created_at|date('d.m.Y H:i') }}</td>
+                        <td>{{ row.updated_at|date('d.m.Y H:i') }}</td>
+                        <td>
+                            {% include 'admin/testimonials/_table_actions.html.twig' with {row: row} only %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center text-secondary py-4">
+                            Отзывы не найдены
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if maxPages > 1 %}
+            <div class="card-footer d-flex justify-content-center">
+                {% include 'admin/_parts/pagination.html.twig' with {
+                    current_page: currentPage,
+                    max_pages: maxPages,
+                    route: 'admin_testimonials_index',
+                    route_paginated: 'admin_testimonials_paginated_index',
+                    params: filter_params,
+                } only %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block javascript %}
+<script type="module">
+    import 'testimonial-filter-select2';
+</script>
+{% endblock %}
