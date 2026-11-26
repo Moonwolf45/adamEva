@@ -1207,6 +1207,7 @@ h2.price {
 .oreng{
 	background: #e18c44;
 }
+
 body{
 	overflow-x:hidden;  /*для горизонтального*/
 }
@@ -1225,85 +1226,133 @@ body{
 }
 
 #age18.window {
-    position: relative;
+    position: fixed;
+    inset: 0;
     width: 100%;
-    max-width: 600px;
-    height: auto;
-    max-height: 90vh;
-    overflow-y: auto;
-    background: #ffffff;
-    opacity: 1;
-    border-radius: 12px;
+    height: 100%;
+    background: rgba(255, 255, 255, .6);
     padding: 30px;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
     font-size: 40px;
     color: #6e696d;
     z-index: 9991;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 
-.eighteen{
-	position: absolute;
-	top: 43%;
-	left: 42%;
-	padding: 3% 1.4%;
-	border-radius: 72px;
-	opacity: 0.8;
-	font-weight: bold;
-	background: #fff;
-	z-index: 2;
+
+.eighteen {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: calc(50% - 110px / 2);
+    left: calc(50% - 110px / 2);
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    opacity: .8;
+    font-weight: 700;
+    background: #fff;
+    z-index: 99;
 }
-.mod_img{
+
+.mod_line{
+    position: absolute;
+    top: 25%;
+    width: 100%;
+    height: 9px;
+    z-index: 1;
+    background: #fe4669;
 }
-.mod_he {
-	margin-left: 42%;
-	margin-top: 5%;
-	margin-bottom: 5%;
-    font-family: 'Poiret One';
-}
-.mod_she {
-	margin-left: 57%;
-	margin-top: 9%;
-    font-family: 'Poiret One';
-}
-.mod_two {
-	margin-left: 28%;
-	margin-top: 3%;
-    font-family: 'Poiret One';
-}
-.mod_yes {
-	font-size: 18px;
-	font-weight:900;
-	margin-left: 22%;
-	margin-top: 3%;
-	color: #fe4669;
-	border: 1px dotted;
-	padding: 0.5% 1%;
-	background: #fff;
-	border-radius: 5px;
-}
-.mod_no {
-	font-size: 18px;
-	margin-left: 25%;
-	margin-top: 3%;
-	color: #939092;
-	padding: 0.5% 2%;
-	background: none;
-	border-radius: 5px;
-	border: 1px dotted;
-    position: relative;
+
+.mod_img {
+    position: absolute;
+    width: 30%;
     z-index: 3;
 }
-.mod_line{
-	width: 105%;
-	height: 9px;
-	background: #fe4669;
+
+.mod_he {
+    display: none;
+    position: absolute;
+    top: 12%;
+    left: 42%;
+    z-index: 50;
+    font-family: 'Poiret One', sans-serif;
 }
-.mod_img {
-	position: absolute;
-	width: 30%;
-	margin-left: 35%;
-	margin-top: 4%;
+
+.mod_she {
+    display: none;
+    font-family: 'Poiret One', sans-serif;
+    position: absolute;
+    top: 45%;
+    right: 40%;
+    z-index: 50;
 }
+
+.mod_two {
+    display: none;
+    font-family: 'Poiret One', sans-serif;
+    position: absolute;
+    left: 34%;
+    bottom: 42%;
+    z-index: 50;
+}
+
+.mod_button {
+    display: flex;
+    width: 43%;
+    margin-top: 17%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.mod_button a {
+    text-decoration: none;
+}
+
+.mod_yes {
+    display: block;
+    width: 176px;
+    height: 42px;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fe4669;
+    border: dotted 1px;
+    padding: .5% 1%;
+    background: transparent;
+    border-radius: 5px;
+}
+
+.mod_no {
+    display: block;
+    width: 176px;
+    height: 42px;
+    font-size: 18px;
+    color: #939092;
+    padding: .5% 2%;
+    background: 0 0;
+    border-radius: 5px;
+    border: 1px dotted;
+    position: relative;
+    z-index: 3;
+    text-decoration: none;
+}
+
+.mod_yes:hover,
+.mod_no:hover {
+    border: solid;
+}
+
+.adult {
+    font-family: 'Poiret One', sans-serif;
+    position: absolute;
+    bottom: 10%;
+    z-index: 3;
+}
+
 #content > div.buttons > div > a {
     /*display: none;*/
 }

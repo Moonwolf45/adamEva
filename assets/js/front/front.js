@@ -1,6 +1,4 @@
 import jQuery from "jquery";
-import * as Popper from '@popperjs/core';
-import * as Bootstrap from 'bootstrap';
 
 const $ = jQuery;
 
@@ -10,10 +8,15 @@ function initFront() {
             $("#column-left").slideToggle(700);
         });
 
+        $('#vk_groups').get(0).style.width = $('.my_vkontakte').get(0).style.width;
+
+        VK.Widgets.Group("vk_groups", {mode: 3, width: '200'}, 133970690);
+
         $('.arrow-up').click(function() {
             $('html, body').animate({ scrollTop: 0 },1000);
             return false;
         })
+
         window.onscroll = function() {
             if($(window).scrollTop()>250){
                 $('.arrow-up').fadeIn('slow');

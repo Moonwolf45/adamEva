@@ -37,16 +37,14 @@
 {#    {{ render_modal('_parts/_age18_modal.html.twig') }}#}
 
     <!-- верхнее меню -->
-    <nav class="navbar topmenu">
+    <nav class="navbar topmenu navbar-expand-lg">
         <div class="container">
-            <div class="navbar-header"><span id="category" class="visible-xs"></span>
-                <button type="button" class="btn btn-navbar navbar-toggle" data-toggle="collapse" data-target=".navbar-ex1-collapse">
-                    <i class="fa fa-bars"></i>
-                </button>
-            </div>
-            <div class="collapse navbar-collapse navbar-ex1-collapse pull-right">
-                <ul class="nav navbar-nav">
-                    <li class="li"><a href="<?php echo $account; ?>" class="a"><?php echo $text_account; ?></a></li>
+            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#topmenu-collapse" aria-controls="topmenu-collapse" aria-expanded="false" aria-label="Показать меню">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="topmenu-collapse">
+                <ul class="nav navbar-nav ms-auto">
+                    <li class="li"><a href="#" class="a">Личный кабинет</a></li>
                     <li class="li"><a href="/index.php?route=product/category&path=78" class="a">Акции</a></li>
                     <li class="li"><a href="/index.php?route=testimonial/testimonial" class="a">Отзывы</a></li>
                     <li class="li"><a href="/index.php?route=checkout/checkout" class="a">Оплата</a></li>
@@ -64,12 +62,12 @@
     <!-- среднее меню -->
     <nav class="menu_d">
         <div class="container">
-            <div  class="nav pull-right menu_text">
+            <div class="nav menu_text">
                 <ul class="list-inline">
                     <li class="text_ser">
                         <a href="/index.php?route=common/delivery">
                             <img class="i icar" src="{{ asset('images/dostavka.png') }}" alt="Доставка">
-                            <div class="hidden-xs hidden-sm hidden-md texthid texthidcar">
+                            <div class="d-none d-md-block texthid texthidcar">
                                 Доставка
                             </div>
                         </a>
@@ -77,7 +75,7 @@
                     <li class="text_ser">
                         <a href="/index.php?route=common/confidentiality">
                             <img class="i iclud" src="{{ asset('images/confidetial.png') }}" alt="Анонимность">
-                            <div class="hidden-xs hidden-sm hidden-md texthid texthidclud">
+                            <div class="d-none d-md-block texthid texthidclud">
                                 Анонимность
                             </div>
                         </a>
@@ -85,7 +83,7 @@
                     <li class="text_ser">
                         <a href="/index.php?route=information/contact">
                             <img class="i inumber" src="{{ asset('images/24hours.png') }}" alt="Бесплатная консультация">
-                            <div class="hidden-xs hidden-sm hidden-md texthid texthidnumber">
+                            <div class="d-none d-md-block texthid texthidnumber">
                                 Бесплатная </br> Консультация
                             </div>
                         </a>
@@ -98,20 +96,18 @@
     <header>
         <div class="row">
             <div class="col-md-6"></div>
-            <div class="col-md-3 top center">Поиск
-                <div id="search" class="input-group">
-                    <input type="text" name="search" value="" placeholder="Поиск товара по каталогу" class="form-control input-lg" />
-                    <span class="input-group-btn">
-                        <button type="button" class="btn btn-default btn-lg">
-                            <i class="fa fa-search"></i>
-                        </button>
-                    </span>
+            <div class="col-md-3 top text-center">Поиск
+                <div id="search" class="input-group input-group-lg">
+                    <input type="text" name="search" value="" placeholder="Поиск товара по каталогу" class="form-control" />
+                    <button type="button" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
                 </div>
             </div>
-            <div class="col-md-3 center">В корзине
-                <div id="cart" class="btn-group btn-block">
-                    <button type="button" data-toggle="dropdown" data-loading-text="Загрузка..." class="btn btn-inverse btn-block btn-lg dropdown-toggle">
-                        <i class="imgcart fa"></i>
+            <div class="col-md-3 text-center">В корзине
+                <div id="cart" class="btn-group w-100">
+                    <button type="button" data-bs-toggle="dropdown" class="btn btn-inverse w-100 btn-lg dropdown-toggle">
+                        <i class="imgcart fa-solid fa-cart-shopping"></i>
                         <span id="cart-total">Товаров: <span class="count number">0</span>
                             <br>
                             &nbsp;Сумма: <span class="sum number">0Р</span>
@@ -119,7 +115,7 @@
                         <img class="cartimg" src="{{ asset('images/cart.png') }}" alt="">
                     </button>
 
-                    <ul class="dropdown-menu pull-right">
+                    <ul class="dropdown-menu dropdown-menu-end">
                         <li>
                             <p class="text-center">В корзине пусто!</p>
                         </li>
@@ -149,28 +145,18 @@
 
         <div class="row">
             <a class="l_k">
-                <i class="fa fa-bars"></i>
+                <i class="fa-solid fa-bars"></i>
                 <span style="padding-left:5px;">Каталог</span>
             </a>
 
-            <aside id="column-left" class="col-sm-3 hidden-xs">
+            <aside id="column-left" class="col-sm-3 d-none d-md-block">
                 {% block category_menu %}
                     {{ render_category_menu() }}
                 {% endblock %}
 
-                <div class="vkontakte myvkontakte" style="width:99%;">
+                <div class="vkontakte my_vkontakte" style="width:99%;">
                     <script type="text/javascript" src="//vk.com/js/api/openapi.js?136"></script>
-                    <script type="text/javascript">
-                        $(document).ready(function() {
-                            var w = $('.myvkontakte').get(0).style.width;
-                            $('#vk_groups').get(0).style.width=w;
-                        });
-                    </script>
-
                     <div id="vk_groups"></div>
-                    <script type="text/javascript">
-                        VK.Widgets.Group("vk_groups", {mode: 3, width: '200'}, 133970690);
-                    </script>
                 </div>
             </aside>
 
@@ -245,13 +231,6 @@
     </footer>
 
     {% include '_parts/_size_chart.html.twig' %}
-
-{#    <script src="catalog/view/javascript/jquery/jquery-2.1.1.min.js" type="text/javascript"></script>#}
-{#    <script src="catalog/view/javascript/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>#}
-{#    <script src="catalog/view/javascript/common.js" type="text/javascript"></script>#}
-{#    <script type="text/JavaScript">#}
-
-{#    </script>#}
 
     <script type="module">
         import 'yandex-google-jivosite';
