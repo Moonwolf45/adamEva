@@ -1,0 +1,222 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Виджеты главной
+{% endblock %}
+
+{% block stylesheets %}
+    {{ include('admin/_parts/select2_styles.html.twig') }}
+{% endblock %}
+
+{% block body %}
+    {% set type_labels = constant('App\\Entity\\WidgetProduct::TYPE_LABELS') %}
+
+    {% set filter_params = {
+        id: filter.id,
+        type: filter.type,
+        product: filter.product,
+        status: filter.status,
+        sort: filter.sortBy,
+        dir: filter.sortDir,
+    } %}
+
+    {% set filter_only_params = {
+        id: filter.id,
+        type: filter.type,
+        product: filter.product,
+        status: filter.status,
+    } %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Фильтр</h3>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_widgets_index') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="sort" value="{{ filter.sortBy }}">
+                <input type="hidden" name="dir" value="{{ filter.sortDir }}">
+
+                <div class="col-auto">
+                    <label for="filter-id" class="form-label">ID</label>
+                    <input type="number" class="form-control" id="filter-id" name="id" min="1" value="{{ filter.id }}">
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-type" class="form-label">Виджет</label>
+                    <select class="form-select select2-widget-type-filter" id="filter-type" name="type"
+                            data-placeholder="Выберите виджет...">
+                        <option value="">Все</option>
+                        {% for type, label in type_labels %}
+                            <option value="{{ type }}"{{ filter.type == type ? ' selected' }}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col">
+                    <label for="filter-product" class="form-label">Товар</label>
+                    <select class="form-select select2-widget-product-filter" id="filter-product" name="product"
+                            data-placeholder="Выберите товар...">
+                        <option value="">Все</option>
+                        {% for id, label in productChoices %}
+                            <option value="{{ id }}" {{ filter.product == id ? ' selected' }}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <label for="filter-status" class="form-label">Статус</label>
+                    <select class="form-select select2-widget-status-filter" id="filter-status" name="status"
+                            data-placeholder="Выберите статус...">
+                        <option value="">Все</option>
+                        <option value="1"{{ filter.status == '1' ? ' selected' }}>Активен</option>
+                        <option value="0"{{ filter.status == '0' ? ' selected' }}>Отключен</option>
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+                    <a href="{{ path('admin_widgets_index') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Записи виджетов (найдено: {{ total|default(widgets|length) }})</h3>
+            <div class="card-tools">
+                <a class="btn btn-primary" href="{{ path('admin_widgets_new') }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить в виджет
+                </a>
+            </div>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 10px" scope="col">#</th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'ID',
+                            field: 'id',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Виджет',
+                            field: 'type',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Товар',
+                            field: 'product',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Позиция',
+                            field: 'position',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Статус',
+                            field: 'status',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">
+                        {% include 'admin/_parts/sort_link.html.twig' with {
+                            label: 'Дата создания',
+                            field: 'created_at',
+                            route: 'admin_widgets_index',
+                            params: filter_only_params,
+                            sort: filter.sortBy,
+                            dir: filter.sortDir,
+                        } only %}
+                    </th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in widgets %}
+                    <tr class="align-middle">
+                        <td>{{ loop.index + (currentPage - 1) * perPage }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>{{ type_labels[row.type]|default('Unknown') }}</td>
+                        <td>
+                            {% if row.product_id %}
+                                <a href="{{ path('admin_products_show', {'id': row.product_id}) }}">
+                                    {{ row.product_title }} — {{ row.product_article }}
+                                </a>
+                            {% else %}
+                                <span class="text-secondary">— Товар удалён —</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.position }}</td>
+                        <td>
+                            {% if row.status %}
+                                <span class="badge text-bg-success">Активен</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Отключен</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.created_at|date('d.m.Y H:i') }}</td>
+                        <td>
+                            {% include 'admin/widgets/_table_actions.html.twig' with {row: row} only %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-secondary py-4">
+                            Записи виджетов не найдены
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if maxPages > 1 %}
+            <div class="card-footer d-flex justify-content-center">
+                {% include 'admin/_parts/pagination.html.twig' with {
+                    current_page: currentPage,
+                    max_pages: maxPages,
+                    route: 'admin_widgets_index',
+                    route_paginated: 'admin_widgets_paginated_index',
+                    params: filter_params,
+                } only %}
+            </div>
+        {% endif %}
+    </div>
+
+{% endblock %}
+
+{% block javascript %}
+<script type="module">
+    import 'widget-filter-select2';
+</script>
+{% endblock %}

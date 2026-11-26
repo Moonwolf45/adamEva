@@ -80,6 +80,21 @@ class ProductRepository extends ServiceEntityRepository {
         return ['items' => $items, 'total' => (int) $countItems];
     }
 
+    /**
+     * Активный товар по slug для страницы витрины.
+     * Мягко удалённые товары исключаются явным условием: слушатель Gedmo
+     * SoftDeleteable в проекте не зарегистрирован (в services.yaml только Sluggable
+     * и Timestampable), status остаётся true после ProductService::delete().
+     */
+    public function findActiveBySlug(string $slug): ?Product {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.slug = :slug')
+            ->andWhere('p.status = true')
+            ->andWhere('p.deleted_at IS NULL')
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     /** Список товаров для select2 (id => «Название — Артикул»). @return array<int, string> */
     public function findChoicesForFilter(): array {
         $rows = $this->createQueryBuilder('p')

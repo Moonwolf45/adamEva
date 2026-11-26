@@ -1,20 +1,18 @@
 <?php
-
 declare(strict_types=1);
 
-namespace App\Tests\Unit;
+namespace App\Tests\Unit\Dto\Admin;
 
-use App\Dto\Admin\BannerFilter;
-use App\Dto\Admin\BannerPage;
-use App\Entity\Banner;
+use App\Dto\Admin\TestimonialFilter;
+use App\Dto\Admin\TestimonialPage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class BannerPageTest extends TestCase
+final class TestimonialPageTest extends TestCase
 {
-    private function filter(): BannerFilter
+    private function filter(): TestimonialFilter
     {
-        return new BannerFilter(null, null, null, null, null, 'id', 'desc');
+        return new TestimonialFilter(null, null, null, null, null, 'id', 'desc');
     }
 
     /**
@@ -41,17 +39,17 @@ final class BannerPageTest extends TestCase
         int $limit,
         int $expectedMaxPages,
     ): void {
-        $pageDto = new BannerPage($items, $total, 1, $limit, $this->filter());
+        $pageDto = new TestimonialPage($items, $total, 1, $limit, $this->filter());
 
         self::assertSame($expectedMaxPages, $pageDto->maxPages);
     }
 
     public function testDtoExposesAllFields(): void
     {
-        $items = [['id' => 1, 'title' => 'Акция', 'placement' => Banner::PLACEMENT_HOME]];
-        $filter = new BannerFilter(5, 'Акция', Banner::PLACEMENT_CATEGORY, 3, true, 'title', 'asc');
+        $items = [['id' => 1, 'name' => 'Иван']];
+        $filter = new TestimonialFilter(5, 'Иван', 4, 2, true, 'rating', 'asc');
 
-        $page = new BannerPage($items, 42, 7, 10, $filter);
+        $page = new TestimonialPage($items, 42, 7, 10, $filter);
 
         self::assertSame($items, $page->items);
         self::assertSame(42, $page->total);
@@ -62,11 +60,11 @@ final class BannerPageTest extends TestCase
     }
 
     /**
-     * Регрессия: BannerPage — readonly-DTO.
+     * Регрессия: TestimonialPage — readonly-DTO.
      */
     public function testPageIsReadonlyDto(): void
     {
-        $ref = new \ReflectionClass(BannerPage::class);
+        $ref = new \ReflectionClass(TestimonialPage::class);
 
         self::assertTrue($ref->isFinal());
         self::assertTrue($ref->isReadOnlyClass());

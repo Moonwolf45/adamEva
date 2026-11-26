@@ -210,7 +210,16 @@ final class ProductTypeTest extends TypeTestCase
         self::assertContainsOnlyInstancesOf(Assert\File::class, $constraints);
         $file = $constraints[0];
         self::assertSame('5M', $file->maxSize);
-        self::assertSame(['image/jpeg', 'image/png'], $file->mimeTypes);
+        self::assertSame(ImageType::ACCEPTED_MIME_TYPES, $file->mimeTypes);
+    }
+
+    public function testMainImageAcceptAttrIncludesWebp(): void
+    {
+        $form = $this->createForm();
+        $attr = $form->get('main_image')->getConfig()->getOptions()['attr'];
+
+        self::assertSame(implode(',', ImageType::ACCEPTED_MIME_TYPES), $attr['accept']);
+        self::assertStringContainsString('image/webp', $attr['accept']);
     }
 
     // ===== constraints в конфигурации =====

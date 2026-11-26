@@ -27,6 +27,12 @@ class CategoryRepository extends ServiceEntityRepository
         'status' => 'c.status',
     ];
 
+    /** Тег дерева категорий: снимок меню витрины и список категорий для админского фильтра. */
+    public const string TAG_TREE = 'categoriesTreeList';
+
+    /** Ключ кэша снимка меню категорий витрины. */
+    private const string CACHE_KEY_MENU = 'categoriesHomeMenu';
+
     private TagAwareCacheInterface $cache;
 
     public function __construct(ManagerRegistry $registry, TagAwareCacheInterface $tagAwareRedisPool)
@@ -126,7 +132,7 @@ class CategoryRepository extends ServiceEntityRepository
         $cacheKey = 'categoriesChoicesForFilter';
 
         return $this->cache->get($cacheKey, function (ItemInterface $item) {
-            $item->tag(['categoriesTreeList']);
+            $item->tag([self::TAG_TREE]);
 
             $rows = $this->createQueryBuilder('c')
                 ->select('c.id', 'c.title', 'IDENTITY(c.parent) AS parent_id')
@@ -176,5 +182,107 @@ class CategoryRepository extends ServiceEntityRepository
 
             return $flatChoices;
         });
+    }
+
+    /**
+     * Снимок дерева активных категорий витрины: корни + их подкатегории.
+     *
+     * Строится одним запросом (id, title, slug, parent_id) и кэшируется тем же
+     * тегированным пулом, что и список категорий для админского фильтра: тег TAG_TREE
+     * инвалидируется App\Service\Admin\CategoryService при create/update/delete,
+     * поэтому меню обновляется автоматически.
+     *
+     * Порядок: title ASC, id ASC — колонки position/sort у Category нет.
+     * Мягкого удаления у категорий тоже нет (deleted_at отсутствует, слушатель
+     * SoftDeleteable не зарегистрирован), единственный фильтр — c.status = true.
+     * Подкатегория неактивного родителя поднимается на уровень корней и не теряется.
+     *
+     * @return list<array{id: int, title: string, slug: ?string, children: list<array<string, mixed>>}>
+     *
+     * @throws InvalidArgumentException
+     */
+    public function homeMenu(): array
+    {
+        return $this->cache->get(self::CACHE_KEY_MENU, function (ItemInterface $item): array {
+            $item->tag([self::TAG_TREE]);
+            $item->expiresAfter(120);
+
+            return $this->buildTree($this->activeMenuRows());
+        });
+    }
+
+    /**
+     * Плоские строки активных категорий одним запросом.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function activeMenuRows(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->select('c.id', 'c.title', 'c.slug', 'IDENTITY(c.parent) AS parent_id')
+            ->andWhere('c.status = true')
+            ->orderBy('c.title', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getScalarResult();
+    }
+
+    /**
+     * Сборка дерева из плоских строк: корни (parent IS NULL) и дети по parent_id.
+     * В выходных узлах parent_id нет — меню работает с id/title/slug/children.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array{id: int, title: string, slug: ?string, children: list<array<string, mixed>>}>
+     */
+    private function buildTree(array $rows): array
+    {
+        $nodes = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+
+            $nodes[$id] = [
+                'id' => $id,
+                'title' => (string) $row['title'],
+                'slug' => null === $row['slug'] ? null : (string) $row['slug'],
+                'parent_id' => null === $row['parent_id'] ? null : (int) $row['parent_id'],
+            ];
+        }
+
+        $rootIds = [];
+        $childIds = [];
+
+        foreach ($nodes as $id => $node) {
+            $parentId = $node['parent_id'];
+
+            if (null === $parentId || $parentId === $id || !isset($nodes[$parentId])) {
+                $rootIds[] = $id;
+            } else {
+                $childIds[$parentId][] = $id;
+            }
+        }
+
+        // Защита от циклической родословной в данных: узел уже на пути — не углубляемся.
+        $build = function (int $id, array $path) use (&$build, $nodes, $childIds): array {
+            $children = [];
+
+            foreach ($childIds[$id] ?? [] as $childId) {
+                if (in_array($childId, $path, true)) {
+                    continue;
+                }
+
+                $children[] = $build($childId, [...$path, $childId]);
+            }
+
+            return [
+                'id' => $nodes[$id]['id'],
+                'title' => $nodes[$id]['title'],
+                'slug' => $nodes[$id]['slug'],
+                'children' => $children,
+            ];
+        };
+
+        return array_map(static fn(int $rootId): array => $build($rootId, [$rootId]), $rootIds);
     }
 }

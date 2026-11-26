@@ -73,7 +73,7 @@ final class CategoryService
             $this->entityManager->persist($category);
             $this->entityManager->flush();
 
-            $this->cache->invalidateTags(['categoriesTreeList']);
+            $this->cache->invalidateTags([CategoryRepository::TAG_TREE]);
 
             return new FormResult($form, true);
         }
@@ -94,7 +94,7 @@ final class CategoryService
         if ($form->isSubmitted() && $form->isValid()) {
             $this->entityManager->flush();
 
-            $this->cache->invalidateTags(['categoriesTreeList']);
+            $this->cache->invalidateTags([CategoryRepository::TAG_TREE]);
 
             return new FormResult($form, true);
         }
@@ -110,7 +110,7 @@ final class CategoryService
         $this->entityManager->remove($category);
         $this->entityManager->flush();
 
-        $this->cache->invalidateTags(['categoriesTreeList']);
+        $this->cache->invalidateTags([CategoryRepository::TAG_TREE]);
 
         return true;
     }

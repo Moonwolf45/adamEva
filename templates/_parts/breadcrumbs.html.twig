@@ -3,6 +3,7 @@
         <ol class="breadcrumb float-sm-end">
             {% for item in breadcrumbs %}
                 <li class="breadcrumb-item {% if loop.last %}active{% endif %}">
+
                     {% if item.url and not loop.last %}
                         <a href="{{ item.url }}">
                             <span>{{ item.label }}</span>
@@ -24,12 +25,12 @@
               "@type": "BreadcrumbList",
               "itemListElement": [
                 {% for item in breadcrumbs %}
-                {
-                  "@type": "ListItem",
-                  "position": {{ loop.index }},
-                  "name": {{ item.label|json_encode|raw }}{% if item.absoluteUrl %},
-                  "item": {{ item.absoluteUrl|json_encode|raw }}{% endif %}
-                }{% if not loop.last %},{% endif %}
+                    {
+                      "@type": "ListItem",
+                      "position": {{ loop.index }},
+                      "name": {{ item.label|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw }}{% if item.absoluteUrl %},
+                      "item": {{ item.absoluteUrl|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}{% endif %}
+                    }{% if not loop.last %},{% endif %}
                 {% endfor %}
               ]
             }

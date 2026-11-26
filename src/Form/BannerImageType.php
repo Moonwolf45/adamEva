@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class BannerImageType extends AbstractType
 {
-    public const array ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png'];
+    public const array ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void

@@ -1,0 +1,35 @@
+{% extends 'layouts/base.html.twig' %}
+
+{% block title %}{{ product.title }}{% endblock %}
+
+{% block body %}
+    <main class="container py-4">
+        <div class="row g-4">
+            <div class="col-md-5">
+                {% if product.image %}
+                    <img src="{{ asset(product.image) }}" alt="{{ product.title }}"
+                         class="img-fluid rounded" loading="eager">
+                {% else %}
+                    <span class="text-secondary">— Нет картинки —</span>
+                {% endif %}
+            </div>
+
+            <div class="col-md-7">
+                <h1 class="mb-3">{{ product.title }}</h1>
+
+                {% if product.model is not empty %}
+                    <p class="text-secondary mb-2">Модель: {{ product.model }}</p>
+                {% endif %}
+
+                <p class="fs-4 fw-semibold mb-3">
+                    {{ (product.price / 100)|number_format(2, ',', ' ') }} ₽
+                </p>
+
+                {# Описание товара — HTML из Tinymce, рендерится как есть. #}
+                {% if product.description is not empty %}
+                    {{ product.description|raw }}
+                {% endif %}
+            </div>
+        </div>
+    </main>
+{% endblock %}

@@ -33,6 +33,9 @@ class Category
     #[ORM\Column(length: 155, nullable: true, options: ['default' => null])]
     private ?string $meta_description = null;
 
+    #[ORM\Column(type: Types::TEXT, nullable: true, options: ['default' => null])]
+    private ?string $description = null;
+
     #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(name: 'parent_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Category $parent = null;
@@ -110,6 +113,18 @@ class Category
     public function setMetaDescription(?string $meta_description): static
     {
         $this->meta_description = $meta_description;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }

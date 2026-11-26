@@ -1,6 +1,10 @@
 php_value display_errors 1
 AddDefaultCharset UTF-8
 
+<IfModule mod_mime.c>
+	AddType image/webp .webp
+</IfModule>
+
 Options +FollowSymLinks
 Options -Indexes
 IndexIgnore */*

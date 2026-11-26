@@ -1,0 +1,32 @@
+{% if show_entry_widget|default(false) %}
+    <div id="age-gate-wrapper" class="background">
+        <div id="age18" class="row window">
+            <div class="eighteen">18+</div>
+            <img class="mod_img" src="{{ asset('images/danc.png') }}" alt="Танец">
+            <div class="row mod_he" style="visibility:hidden">Он</div>
+            <div class=" mod_line"></div>
+            <div class="row mod_she" style="visibility:hidden">Она</div>
+            <div class="row mod_two" style="visibility:hidden">Двое</div>
+            <div class="row mod_button">
+                <input type="button" id="come-in" value="Войти на сайт" class="mod_yes ">
+                <a href="https://www.google.ru/">
+                    <input type="button" id="come-out" value="Отказаться" class="mod_no">
+                </a>
+            </div>
+            <div class="row mod_two adult">На сайте присутствуют материалы для взрослых </div>
+        </div>
+    </div>
+
+    {% block javascript %}
+        <script type='text/javascript'>
+            document.getElementById('come-in').addEventListener('click', function () {
+                const maxAge = 259200;
+                const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+
+                document.cookie = `widget_age18_access_confirmed=1; max-age=${maxAge}; path=/; SameSite=Lax${secure}`;
+
+                document.getElementById('age-gate-wrapper')?.remove();
+            });
+        </script>
+    {% endblock %}
+{% endif %}

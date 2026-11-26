@@ -78,9 +78,6 @@ ApexCharts подключается через importmap, файла js/admin/ap
     composer require --importmap apexcharts   # или importmap:require apexcharts
     bin/console importmap:install
 
-В _dashboard_visitors_js.html.twig и _dashboard_sales_js.html.twig используется
-<script type="module"> с import ApexCharts from 'apexcharts'.
-
 ## Баннеры (система баннеров)
 После добавления сущностей App\Entity\Banner и App\Entity\BannerImage
 bin/console doctrine:schema:update --force создаст две таблицы:
@@ -105,8 +102,80 @@ tag_aware_redis_pool (config/packages/cache.yaml), тег BannerRepository::TAG_
 Инвалидируется BannerService при create/update/delete. Без Redis (REDIS_URL) ни dev,
 ни тестовые functional-тесты баннеров не проходят: пул обязателен.
 
-Фронт-карусель подключается точкой входа (entrypoint) 'front' — assets/js/front/front.js: Bootstrap CSS + JS.
-После правки config/importmap.php нужен: bin/console importmap:install
+## Виджеты главной (Новинка / Хит продаж / Акция)
+После добавления сущности App\Entity\WidgetProduct
+bin/console doctrine:schema:update --force создаст таблицу:
+
+    widget_products: type ('new'|'bestseller'|'promo'), position (default 100, индекс),
+                     status, created_at (индекс), updated_at,
+                     widget_product_id (ManyToOne Product, SET NULL при удалении товара)
+
+Совместный индекс idx_widget_products_type_status (type + status) обязателен:
+снимок витрины фильтрует w.status = true и группирует по типу, лимит 10 считается
+по тем же колонкам (WidgetProductRepository::countActiveExcluding).
+Колонка position проиндексирована: снимок сортирует активные записи по position ASC, id ASC.
+
+Три виджета задаются из админки (/admin/widgets, пункт меню «Виджеты главной»):
+тип виджета, товар, позиция, статус. Лимит MAX_ACTIVE = 10 активных записей одного типа
+и запрет дубля товара проверяет App\Validator\WidgetLimit (WidgetLimitValidator считает
+по БД через WidgetProductRepository). Ограничение применяется только к активной записи
+с выбранным товаром; позиция вне диапазона 1..100 сбрасывается сервисом на дефолт.
+
+Снимок активных виджетов витрины кэшируется тем же тегированным redis-пулом
+tag_aware_redis_pool (config/packages/cache.yaml), ключ widgetsActiveSnapshot,
+тег WidgetProductRepository::TAG_ACTIVE. Один снимок обслуживает все три блока главной:
+витрина читает WidgetProductRepository::homeNew()/homeBestsellers()/homePromos(),
+сортировка position ASC, id ASC, записи без товара и мягко удалённые товары отсеиваются
+в запросе (p.status = true, p.deleted_at IS NULL — слушатель SoftDeleteable не зарегистрирован).
+Инвалидируется WidgetProductService при create/update/delete. Без Redis (REDIS_URL)
+ни dev, ни functional-тесты виджетов не проходят: пул обязателен, как и в баннерах.
+
+Страница товара: App\Controller\ProductController (GET /product/{slug}, app_product_show)
+показывает только активный товар (p.status = true, p.deleted_at IS NULL — слушатель
+SoftDeleteable не зарегистрирован). Карточки виджетов главной ссылаются на app_product_show
+по slug; товар без slug показывается без ссылки.
+
+Тесты: unit — Entity (маппинг типов/лимит), Validator (WidgetLimitValidator),
+Service/Admin (CRUD + инвалидация тега); functional — tests/Functional/Admin/WidgetsControllerTest.php
+(доступ ROLE_ADMIN, лимит 10, дубль товара, инвалидация снимка). Functional-тестам нужны
+тестовая БД и Redis; перед каждым тестом тег снимается вручную, потому что Redis живёт
+между тестами, а DAMA откатывает только БД.
+
+## Виджет меню категорий (base.html.twig)
+Виджет подключён в templates/layouts/base.html.twig блоком `category_menu` (list-group / list-group-item,
+стили не менялись). Страница переопределяет блок, если меню нужно в сайдбаре; контроллерам
+категорию передавать не нужно — активную ветку определяет сервис по текущему Request.
+
+Данные читает App\Repository\CategoryRepository::homeMenu(): одним запросом (`c.id, c.title, c.slug,
+IDENTITY(c.parent)`) выбираются активные категории (`c.status = true`), дерево собирается на PHP
+(корни — parent IS NULL). Сортировка `title ASC, id ASC`: колонки position/sort у Category нет, порядок
+задаёт админский список. Мягкого удаления у категорий тоже нет (deleted_at отсутствует, слушатель
+SoftDeleteable не зарегистрирован) — единственный фильтр status. Подкатегория неактивного родителя
+поднимается в корни; циклическая родословная в данных обрывается проверкой пути.
+
+Снимок кэшируется тем же тегированным пулом tag_aware_redis_pool (config/packages/cache.yaml),
+ключ categoriesHomeMenu, тег CategoryRepository::TAG_TREE ('categoriesTreeList'). Тот же тег уже
+использует findChoicesForFilter() и инвалидирует App\Service\Admin\CategoryService при
+create/update/delete, поэтому меню обновляется автоматически — отдельной инвалидации не добавляли.
+Без Redis (REDIS_URL) ни dev, ни functional-тесты меню не проходят: пул обязателен, как в баннерах
+и виджетах товаров.
+
+Плоский список пунктов строит App\Service\CategoryMenuBuilder: на главной — только корни без active;
+на /category/{slug} активный пункт получает active, а подкатегории активной ветки дописываются ниже
+родителя с текстовым отступом (`&nbsp;&nbsp;&nbsp;- Название`), как в эталонном списке OpenCart. Текущая
+категория определяется по маршруту app_category_show и параметру slug; вне этого маршрута active
+не проставляется. Пункт — App\Model\CategoryMenuItem (label, url, depth, active); категория без slug
+(ручная правка в БД) рендерится span.list-group-item без ссылки.
+
+Twig-расширение App\Extension\CategoryMenuExtension регистрируется autoconfigure'ом:
+`render_category_menu()` — готовый HTML templates/categories/_menu.html.twig,
+`category_menu_items()` — список пунктов для инклюла с переменными.
+
+Тесты: unit — tests/Unit/Service/CategoryMenuBuilderTest.php (корни, раскрытие активной ветки,
+active, depth, slug из Request, отсутствие ссылки); functional — tests/Functional/CategoryMenuTest.php
+(рендер list-group на главной и странице категории, инвалидация снимка удалением категории).
+Functional-тестам нужны тестовая БД и Redis; перед каждым тестом тег TAG_TREE снимается вручную,
+потому что Redis живёт между тестами, а DAMA откатывает только БД.
 
 ## Админка визитов (только чтение)
 App\Controller\Admin\VisitorsController имеет только index (маршруты / и /page/{page}).
@@ -118,3 +187,5 @@ App\Controller\Admin\VisitorsController имеет только index (марш�
 ## Запуск manticore
 wsl
 sudo systemctl start manticore
+
+curl http://127.0.0.1:9308

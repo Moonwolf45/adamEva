@@ -5,4 +5,7 @@
       <list />
     </option>
   </component>
+  <component name="LaravelIdeaMainSettings">
+    <option name="defaultLanguage" value="ru" />
+  </component>
 </project>

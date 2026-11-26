@@ -1,0 +1,6 @@
+<form method="post" action="{{ path('admin_widgets_delete', {'id': widget.id}) }}"
+      onsubmit="return confirm('Запись виджета будет удалена с главной страницы. Товар в каталоге останется. Вы уверены?');"
+>
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ widget.id) }}">
+    <button class="btn btn-danger">Удалить</button>
+</form>

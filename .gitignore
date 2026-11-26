@@ -7,8 +7,8 @@
 ###< JetBrains ###
 
 ###> symfony/framework-bundle ###
-/.env.*
-/.env
+.env.*
+.env
 /public/bundles/
 /var/
 /vendor/

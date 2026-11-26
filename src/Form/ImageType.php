@@ -15,6 +15,8 @@ use Symfony\Component\Form\FormInterface;
 
 class ImageType extends AbstractType
 {
+    public const array ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     #[Override]
     public function getBlockPrefix(): string {
         return 'app_image';
@@ -25,12 +27,15 @@ class ImageType extends AbstractType
     {
         $resolver->setDefaults([
             'label' => 'Изображение',
-            'help' => 'JPEG, JPG или PNG, до 5МБ',
+            'help' => 'JPEG, JPG, PNG или WebP, до 5МБ',
             'preview_path' => null,
+            'attr' => [
+                'accept' => implode(',', self::ACCEPTED_MIME_TYPES),
+            ],
             'constraints' => [
                 new Assert\File(
                     maxSize: '5M',
-                    mimeTypes: ['image/jpeg', 'image/png'],
+                    mimeTypes: self::ACCEPTED_MIME_TYPES,
                     maxSizeMessage: 'Размер файла не может превышать {{ limit }}.',
                 ),
             ],

@@ -1,0 +1,27 @@
+{# Превью товарной картинки записи виджета. #}
+
+{% if widget.product %}
+    <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 120px" scope="col">Превью товара</th>
+                    <th scope="col">Цена</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="align-middle">
+                    <td>
+                        {% if widget.product.image %}
+                            <img src="{{ asset(widget.product.image) }}" alt="{{ widget.product.title }}"
+                                 class="img-fluid rounded" style="max-height: 80px;">
+                        {% else %}
+                            <span class="text-secondary">— Нет картинки —</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ (widget.product.price / 100)|number_format(2, ',', ' ') }} ₽</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+{% endif %}

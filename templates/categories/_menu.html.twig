@@ -1,0 +1,46 @@
+{#
+Виджет меню категорий витрины: list-group / list-group-item.
+
+Переменные:
+    - items: list<App\Model\CategoryMenuItem> из App\Service\CategoryMenuBuilder::build()
+      ['label', 'url', 'depth', 'active']
+    - heading: опциональный заголовок блока («Категории»)
+    - id: опциональный id блока (уникален, если на странице несколько меню)
+
+Разметка повторяет эталонный список OpenCart: активный пункт получает класс active,
+подкатегории дописываются ниже родителя с текстовым отступом (nbsp + дефис).
+Стили не меняются — только Bootstrap list-group/list-group-item.
+
+Пустое меню не выводится. Категория без slug (ручная правка в БД) показывается без ссылки.
+#}
+
+{% if items is not empty %}
+    {% if heading is defined and heading is not empty %}
+        <h2 class="mb-3">{{ heading }}</h2>
+    {% endif %}
+
+    {# h2 вынесена за div.list-group: list-group — flex-контейнер, заголовок внутри него ломает оформление. #}
+    <div class="list-group"{% if id is defined and id is not empty %} id="{{ id }}"{% endif %}>
+        {% for item in items %}
+            {%- set classes = 'list-group-item' ~ (item.active ? ' active' : '') -%}
+
+            {%- if item.url is not empty -%}
+                <a href="{{ item.url }}" class="{{ classes }}"{% if item.active %} aria-current="true"{% endif %}>
+                    {%- if item.depth > 0 -%}
+                        {%- for level in 1..item.depth -%}&nbsp;&nbsp;&nbsp;{%- endfor -%}-&nbsp;{{ item.label }}
+                    {%- else -%}
+                        {{- item.label -}}
+                    {%- endif -%}
+                </a>
+            {%- else -%}
+                <span class="{{ classes }}">
+                    {%- if item.depth > 0 -%}
+                        {%- for level in 1..item.depth -%}&nbsp;&nbsp;&nbsp;{%- endfor -%}-&nbsp;{{ item.label }}
+                    {%- else -%}
+                        {{- item.label -}}
+                    {%- endif -%}
+                </span>
+            {%- endif -%}
+        {% endfor %}
+    </div>
+{% endif %}

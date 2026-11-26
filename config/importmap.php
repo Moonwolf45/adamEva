@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Returns the importmap for this application.
  *
@@ -26,8 +24,9 @@ declare(strict_types=1);
  */
 return [
     'app' => ['path' => '../assets/js/empty.js', 'entrypoint' => true],
-    'front' => ['path' => '../assets/js/front/front.js', 'entrypoint' => true],
+    'yandex-google-jivosite' => ['path' => '../assets/js/front/yandex-google-jivosite.js'],
     'admin' => ['path' => '../assets/js/admin/admin.js'],
+    'front' => ['path' => '../assets/js/front/front.js'],
     'category-filter-select2' => ['path' => '../assets/js/admin/category-filter-select2.js'],
     'product-filter-select2' => ['path' => '../assets/js/admin/product-filter-select2.js'],
     'banner-filter-select2' => ['path' => '../assets/js/admin/banner-filter-select2.js'],
@@ -39,16 +38,19 @@ return [
     'form-product-images' => ['path' => '../assets/js/admin/form-product-images.js'],
     'form-banner-select2' => ['path' => '../assets/js/admin/form-banner-select2.js'],
     'form-banner-images' => ['path' => '../assets/js/admin/form-banner-images.js'],
+    'widget-filter-select2' => ['path' => '../assets/js/admin/widget-filter-select2.js'],
+    'form-widget-select2' => ['path' => '../assets/js/admin/form-widget-select2.js'],
     'apexcharts' => ['version' => '4.1.0'],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     'sortablejs' => ['version' => '1.15.7'],
     'jquery' => ['version' => '4.0.0'],
     '@popperjs/core' => ['version' => '2.11.8'],
-    'bootstrap' => ['version' => '5.3.8'],
+    'bootstrap' => ['version' => '5.3.9'],
     'overlayscrollbars' => ['version' => '2.16.0'],
-    'bootstrap/dist/css/bootstrap.min.css' => ['version' => '5.3.8', 'type' => 'css'],
+    'bootstrap/dist/css/bootstrap.min.css' => ['version' => '5.3.9', 'type' => 'css'],
     'select2' => ['version' => '4.1.0'],
     'select2/dist/css/select2.min.css' => ['version' => '4.1.0', 'type' => 'css'],
     'admin-lte' => ['version' => '4.8.5'],
     'admin-lte/dist/css/adminlte.min.css' => ['version' => '4.8.5', 'type' => 'css'],
+    '@fortawesome/fontawesome-free/css/all.css' => ['version' => '7.3.1', 'type' => 'css'],
 ];

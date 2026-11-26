@@ -8975,7 +8975,7 @@ tag_aware_redis_pool (config/packages/cache.yaml), тег BannerRepository::TAG_
 Инвалидируется BannerService при create/update/delete. Без Redis (REDIS_URL) ни dev,
 ни тестовые functional-тесты баннеров не проходят: пул обязателен.
 
-Фронт-карусель подключается точкой входа (entrypoint) 'front' — assets/js/front/front.js: Bootstrap CSS + JS.
+Фронт-карусель подключается точкой входа (entrypoint) 'front' — assets/js/front/yandex-google-jivosite.js: Bootstrap CSS + JS.
 После правки config/importmap.php нужен: bin/console importmap:install
 
 ## Админка визитов (только чтение)

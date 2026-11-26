@@ -88,12 +88,11 @@ class BannerRepository extends ServiceEntityRepository
                     'b.id',
                     'b.title',
                     'b.placement',
-                    'IDENTITY(c) AS category_id',
+                    'IDENTITY(b.category) AS category_id',
                     'i.image',
                     'i.description',
                     'i.link'
                 )
-                ->leftJoin('b.category', 'c')
                 ->innerJoin('b.images', 'i')
                 ->andWhere('b.status = true')
                 ->orderBy('b.created_at', 'DESC')

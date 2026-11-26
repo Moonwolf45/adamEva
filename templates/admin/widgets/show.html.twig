@@ -1,0 +1,73 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block page_name %}
+    Запись виджета #{{ widget.id }}
+{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <a class="btn btn-primary" href="{{ path('admin_widgets_edit', {'id': widget.id}) }}">
+                Редактировать
+            </a>
+
+            <a class="btn btn-secondary" href="{{ path('admin_widgets_index') }}">
+                Назад
+            </a>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped align-middle">
+                <tbody>
+                <tr>
+                    <th>ID</th>
+                    <td>{{ widget.id }}</td>
+                </tr>
+                <tr>
+                    <th>Виджет</th>
+                    <td>{{ widget.typeLabel }}</td>
+                </tr>
+                <tr>
+                    <th>Товар</th>
+                    <td>
+                        {% if widget.product %}
+                            <a href="{{ path('admin_products_show', {'id': widget.product.id}) }}">
+                                {{ widget.product.title }} — {{ widget.product.article }}
+                            </a>
+                        {% else %}
+                            <span class="text-secondary">— Товар удалён из каталога —</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Позиция</th>
+                    <td>{{ widget.position }}</td>
+                </tr>
+                <tr>
+                    <th>Статус</th>
+                    <td>
+                        {% if widget.status %}
+                            <span class="badge text-bg-success">Активен</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Отключен</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Дата создания</th>
+                    <td>{{ widget.createdAt|date('Y-m-d H:i:s') }}</td>
+                </tr>
+                <tr>
+                    <th>Дата обновления</th>
+                    <td>{{ widget.updatedAt|date('Y-m-d H:i:s') }}</td>
+                </tr>
+                </tbody>
+            </table>
+
+            {# Превью товарной картинки, если она есть. #}
+            {% include 'admin/widgets/_product_preview.html.twig' with {widget: widget} only %}
+        </div>
+        <div class="card-footer">
+            {{ include('admin/widgets/_delete_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

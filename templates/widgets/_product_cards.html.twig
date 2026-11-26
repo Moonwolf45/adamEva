@@ -1,0 +1,85 @@
+{#
+Карточки товаров виджета главной страницы.
+
+Переменные:
+    - items: list из снимка WidgetProductRepository::activeSnapshot()
+      ['id', 'product_id', 'title', 'slug', 'price', 'image']
+    - heading: заголовок блока («Новинка», «Хит продаж», «Акция»)
+    - anchor: суффикс id блока (уникален, если на странице несколько блоков)
+
+Пустой блок не выводится. Товар без slug (ручная правка в БД) показывается без ссылки.
+#}
+
+{% set block_id = 'widget-' ~ anchor|default('block') %}
+
+{% if items is not empty %}
+    <style>
+        .widget-block { background: var(--bs-light, #f8f9fa); }
+        .widget-block .widget-card {
+            height: 100%;
+            transition: box-shadow .15s ease-in-out;
+        }
+        .widget-block .widget-card:hover { box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15); }
+        .widget-block .widget-card img.widget-image {
+            width: 100%;
+            height: auto;
+            max-height: 260px;
+            object-fit: cover;
+        }
+        .widget-block .widget-card .card-title { font-size: 1rem; }
+        .widget-block .widget-card .widget-price { font-weight: 600; }
+    </style>
+
+    <section id="{{ block_id }}" class="widget-block mb-4 py-3">
+        <div class="px-2">
+            <h2 class="mb-3">{{ heading }}</h2>
+
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
+                {% for item in items %}
+                    {% set product_link = item.slug is not empty ? path('app_product_show', {slug: item.slug}) : '' %}
+
+                    <div class="col">
+                        <div class="card widget-card border-0 shadow-sm h-100">
+                            {% if item.image is not empty %}
+                                {% if product_link is not empty %}
+                                    <a href="{{ product_link }}">
+                                        <img src="{{ asset(item.image) }}" alt="{{ item.title }}"
+                                             class="card-img-top widget-image" loading="lazy">
+                                    </a>
+                                {% else %}
+                                    <img src="{{ asset(item.image) }}" alt="{{ item.title }}"
+                                         class="card-img-top widget-image" loading="lazy">
+                                {% endif %}
+                            {% endif %}
+
+                            <div class="card-body">
+                                <h3 class="card-title mb-2">
+                                    {% if product_link is not empty %}
+                                        <a href="{{ product_link }}" class="text-decoration-none text-reset">
+                                            {{ item.title }}
+                                        </a>
+                                    {% else %}
+                                        {{ item.title }}
+                                    {% endif %}
+                                </h3>
+
+                                <p class="widget-price mb-0">
+                                    {{ (item.price / 100)|number_format(2, ',', ' ') }} ₽
+                                </p>
+                            </div>
+
+                            {% if product_link is not empty %}
+                                <div class="card-footer bg-transparent border-0 pt-0 pb-3">
+                                    <a href="{{ product_link }}" class="btn btn-sm btn-outline-primary">
+                                        Подробнее
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+{% endif %}
